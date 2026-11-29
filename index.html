@@ -9129,8 +9129,13 @@ const esPorHoras=e=>!!e&&e.modalidad==='hora';
 const horasAprob=(e,q)=>(NOM.horas||[]).find(h=>h.empId===e.id&&h.periodoId===perId(nomMes,q));
 const montoHoras=(e,q)=>{const h=horasAprob(e,q);return h?r2(+h.monto||0):0;};
 const mitadSueldo=(e,q)=>esPorHoras(e)?montoHoras(e,q):mitadDe(+e.sueldo||0,q);
-const mitadDecimo=(e,q)=>esPorHoras(e)?(e.decimo!==false?r2(montoHoras(e,q)/12):0):mitadDe(decimoMes(e),q);
-const brutoPeriodo=(e,q)=>r2(mitadSueldo(e,q)+mitadDecimo(e,q));
+// Días trabajados que se pagaron aparte el mismo día (p. ej. feriado): son
+// remuneración del periodo -> van al rol como ingreso y entran al décimo; el
+// pago adelantado queda como anticipo y se descuenta en el mismo rol (neto 0).
+const diasPagPeriodo=(e,q)=>{const {desde,hasta}=asistRango(nomMes,q);return (NOM.diasPagados||[]).filter(x=>x.empId===e.id&&x.dia>=desde&&x.dia<=hasta).sort((a,b)=>a.dia.localeCompare(b.dia));};
+const montoDiasPag=(e,q)=>r2(diasPagPeriodo(e,q).reduce((s,x)=>s+(+x.monto||0),0));
+const mitadDecimo=(e,q)=>e.decimo===false?0:(esPorHoras(e)?r2((montoHoras(e,q)+montoDiasPag(e,q))/12):r2(mitadDe(decimoMes(e),q)+montoDiasPag(e,q)/12));
+const brutoPeriodo=(e,q)=>r2(mitadSueldo(e,q)+montoDiasPag(e,q)+mitadDecimo(e,q));
 
 // Reparte los vales pendientes contra el monto disponible, del más
 // antiguo al más nuevo. Lo que no alcanza queda pendiente para el
@@ -9138,7 +9143,11 @@ const brutoPeriodo=(e,q)=>r2(mitadSueldo(e,q)+mitadDecimo(e,q));
 function repartirAnticipos(empId,disponible){
   let queda=Math.max(0,r2(disponible));
   const aplic=[];
-  for(const a of antPend(empId)){
+  // Los anticipos de un día pagado aparte solo se descuentan en el rol de su
+  // periodo (donde entra el ingreso) y van primero, para que se netee.
+  const per=perId(nomMes,nomQ);
+  const lista=antPend(empId).filter(a=>!a.soloPeriodo||a.soloPeriodo===per).sort((a,b)=>(b.soloPeriodo?1:0)-(a.soloPeriodo?1:0));
+  for(const a of lista){
     if(queda<=0.005)break;
     const usa=r2(Math.min(antSaldo(a),queda));
     if(usa<=0.005)continue;
@@ -9328,6 +9337,7 @@ function rNomina(){
             ${esPorHoras(e)?(()=>{const h=horasAprob(e,nomQ);return `<div style="display:flex;justify-content:space-between;padding:2px 0"><span>Horas aprobadas <span style="color:var(--text3);font-size:10px">(${h?(Math.round(h.min.total/60*100)/100)+' h · '+fmt(h.tarifa)+'/h con recargos':'—'})</span></span><span>${fmt(mitadSueldo(e,nomQ))}</span></div>
             ${e.decimo!==false?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>Décimo tercero <span style="color:var(--text3);font-size:10px">(monto ÷ 12)</span></span><span>${fmt(mitadDecimo(e,nomQ))}</span></div>`:''}`;})():`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>Mitad del sueldo <span style="color:var(--text3);font-size:10px">(${fmt(e.sueldo||0)} ÷ 2)</span></span><span>${fmt(mitadSueldo(e,nomQ))}</span></div>
             ${e.decimo!==false?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>Mitad del décimo tercero <span style="color:var(--text3);font-size:10px">(${fmt(e.sueldo||0)} ÷ 12 ÷ 2)</span></span><span>${fmt(mitadDecimo(e,nomQ))}</span></div>`:''}`}
+            ${diasPagPeriodo(e,nomQ).map(x=>`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Día trabajado ${x.dia.slice(8)}-${x.dia.slice(5,7)} pagado aparte <span style="color:var(--text3);font-size:10px">(${esc(x.nota||'feriado')} · ya entra en el décimo)</span></span><span>${fmt(x.monto)}</span></div>`).join('')}
             <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);font-weight:700"><span>Bruto del periodo</span><span>${fmt(bruto)}</span></div>
             ${rep.total>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Vales / anticipos</span><span style="color:var(--red)">−${fmt(rep.total)}</span></div>`:''}
             ${quedaDespues>0.005?`<div style="font-size:10px;color:var(--red);padding:3px 0">Quedan ${fmt(quedaDespues)} en vales para el siguiente pago (no se descuenta más de lo que alcanza).</div>`:''}
@@ -9391,7 +9401,7 @@ function rNomina(){
             </div>
           </div>
           <div style="font-size:11px;color:var(--text3);margin-top:6px;border-top:1px solid var(--border);padding-top:6px">
-            ${p.periodo?`${fmt(p.mitadSueldo||0)} sueldo${p.decimo?` · +${fmt(p.decimo)} décimo`:''}`:`Sueldo ${fmt(p.sueldo)}`}${p.bono?` · +${fmt(p.bono)} bono`:''}${p.totalAnticipos?` · −${fmt(p.totalAnticipos)} vales`:''}${p.otros?` · −${fmt(p.otros)} otros`:''}${p.nota?' · '+esc(p.nota):''}${p.respAuth?` · <span style="opacity:.75">${esc(p.respAuth)}</span>`:''}
+            ${p.periodo?`${fmt(p.mitadSueldo||0)} sueldo${p.decimo?` · +${fmt(p.decimo)} décimo`:''}`:`Sueldo ${fmt(p.sueldo)}`}${p.montoDiasPag?` · +${fmt(p.montoDiasPag)} día(s) pagado(s) aparte (${(p.diasPag||[]).map(x=>x.dia.slice(8)+'-'+x.dia.slice(5,7)).join(', ')})`:''}${p.bono?` · +${fmt(p.bono)} bono`:''}${p.totalAnticipos?` · −${fmt(p.totalAnticipos)} vales`:''}${p.otros?` · −${fmt(p.otros)} otros`:''}${p.nota?' · '+esc(p.nota):''}${p.respAuth?` · <span style="opacity:.75">${esc(p.respAuth)}</span>`:''}
           </div>
         </div>`).join('')}
     `;
@@ -9462,6 +9472,7 @@ function attachNomina(){
   });
   mc.querySelectorAll('[data-adel]').forEach(el=>el.addEventListener('click',async()=>{
     const a=NOM.anticipos.find(x=>x.id===el.dataset.adel);if(!a)return;
+    if(a.diaPagadoId){alert('Este anticipo corresponde a un día trabajado pagado aparte ('+(a.fecha||'')+').\nPara eliminarlo, quite la marca «Pagado el mismo día» en Asistencia → Horas del periodo; así el día vuelve al cálculo y no se paga dos veces.');return;}
     if(!confirm('¿Eliminar este anticipo? También se anulará su gasto en Caja.'))return;
     // Anular el gasto vinculado en Caja (borrado lógico, deja pista de auditoría)
     if(a.gastoId){const g=S.find(s=>s.id===a.gastoId);if(g){g.anulada=true;g.anuladaPor=turnoUser;g.anuladaPorAuth=authUser();g.anuladaFecha=localISO();g.anuladaMotivo='Anticipo de nómina eliminado';await saveVenta(g);}}
@@ -9493,6 +9504,7 @@ function attachNomina(){
     const queda=r2(antPendTotal(empId)-totalAnticipos);
     let msg='Pago a '+emp.nombre+'\n'+perLabel(nomMes,nomQ)+'\n\n';
     msg+=(esPorHoras(emp)?'Horas aprobadas:   ':'Mitad del sueldo:  ')+fmt(mitadSueldo(emp,nomQ))+'\n';
+    diasPagPeriodo(emp,nomQ).forEach(x=>{msg+='Día '+x.dia.slice(8)+'-'+x.dia.slice(5,7)+' pagado aparte: +'+fmt(x.monto)+'\n';});
     if(emp.decimo!==false) msg+=(esPorHoras(emp)?'Décimo (÷ 12):     ':'Mitad del décimo:  ')+fmt(mitadDecimo(emp,nomQ))+'\n';
     if(bono) msg+='Bono:              +'+fmt(bono)+'\n';
     if(otros) msg+='Otros descuentos:  -'+fmt(otros)+'\n';
@@ -9522,6 +9534,7 @@ function attachNomina(){
     NOM.pagos.push({id:pagoId,empId,empNombre:emp.nombre,mes:nomMes,periodo:nomQ,periodoId:perId(nomMes,nomQ),
       sueldo:+emp.sueldo||0,mitadSueldo:mitadSueldo(emp,nomQ),decimo:mitadDecimo(emp,nomQ),brutoPeriodo:bruto,
       antIds:pend.map(a=>a.id),antAplic:rep.aplic,totalAnticipos,bono,otros,neto,
+      diasPag:diasPagPeriodo(emp,nomQ).map(x=>({id:x.id,dia:x.dia,monto:x.monto,nota:x.nota||''})),montoDiasPag:montoDiasPag(emp,nomQ),
       fecha:localISO(),metodo,nota,resp:turnoUser,respAuth:authUser(),gastoId,
       modalidad:esPorHoras(emp)?'hora':'fijo',horasId:esPorHoras(emp)?(horasAprob(emp,nomQ)||{}).id||null:null});
     await sNOM();pagoEmpId=null;render();
@@ -10164,22 +10177,56 @@ function attachAsist(){
     if(montoTxt==null) return;
     const monto=Math.round((+String(montoTxt).replace(',','.')||0)*100)/100;
     if(!(monto>0)){alert('Indique el monto pagado.');return;}
-    const nota=(prompt('Nota (opcional), p. ej. «Feriado» o «Pagado en efectivo desde caja»:','Feriado')||'').trim().slice(0,120);
+    const nota=(prompt('Nota (opcional), p. ej. «Feriado»:','Feriado')||'').trim().slice(0,120);
+    const forma=(prompt('¿Cómo se pagaron los '+fmt(monto)+'?\n\n1 = Efectivo de la caja\n2 = Transferencia\n3 = Ya lo registré como anticipo en Nómina (no crear otro)\n\nEscriba 1, 2 o 3:','1')||'').trim();
+    if(!['1','2','3'].includes(forma)){alert('Escriba 1, 2 o 3.');return;}
     const reg={id:uid+'_'+dia,uid,empId:emp.id,dia,monto,nota,fecha:localISO(),resp:turnoUser,respAuth:authUser()};
-    const antes=NOM.diasPagados||[];
+    // Se registra como ANTICIPO para que el rol muestre el ingreso y lo descuente (neto 0).
+    let ant=null, gRec=null, avisoCaja='';
+    if(forma!=='3'){
+      const metodo=forma==='1'?'Efectivo':'Transferencia';
+      const antId='an'+Date.now();
+      const q=+dia.slice(8)<=15?'Q1':'Q2';
+      ant={id:antId,empId:emp.id,monto,metodo,fecha:dia,nota:'Día trabajado '+dia+' pagado aparte'+(nota?' ('+nota+')':''),pagado:false,pagoId:null,gastoId:null,diaPagadoId:reg.id,soloPeriodo:perId(dia.slice(0,7),q)};
+      // Cruce con Caja: gasto con la fecha del día, salvo que esa caja ya esté cerrada.
+      const uc=ultimoCierreFecha();
+      const cerrada=uc&&(dia<uc||(dia===uc&&!(uc===today()&&estadoCaja().e==='abierta')));
+      if(cerrada){ avisoCaja='\n\nLa caja del '+dia+' ya está cerrada: no se agregó un gasto a ese día. Si ese efectivo no se registró entonces, el cuadre de ese día ya lo mostró como faltante.'; }
+      else {
+        const gId='g'+Date.now();
+        gRec={id:gId,esGasto:true,desc:'Anticipo nómina · '+emp.nombre+' · día '+dia+' pagado aparte',cat:'Nómina / personal',tipoGasto:catTipo('Nómina / personal'),total:monto,paymentMethod:metodo,obs:nota,proveedor:emp.nombre,factura:'',esAnticipoNomina:true,anticipoId:antId,empId:emp.id,empNombre:emp.nombre,date:localISO(new Date(dia+'T'+(dia===today()?new Date().toTimeString().slice(0,8):'12:00:00'))),user:turnoUser,userAuth:authUser(),closed:false};
+        ant.gastoId=gId;
+      }
+      reg.anticipoId=antId;
+    }
+    const antes=NOM.diasPagados||[], antesAnt=NOM.anticipos;
     NOM.diasPagados=antes.filter(x=>x.id!==reg.id).concat([reg]);
-    try{ await sNOM(); bitacora('asistencia_dia_pagado_aparte',{accion:'Marcó como pagado el mismo día '+dia+' de '+emp.nombre+' por '+fmt(monto)+(nota?' ('+nota+')':''),empleado:emp.nombre,dia,monto}); asistPerData.clave=''; render(); }
-    catch(err){ NOM.diasPagados=antes; avisoError(msgError(err,'registrar el día pagado')); }
+    if(ant) NOM.anticipos=(NOM.anticipos||[]).concat([ant]);
+    try{
+      if(gRec){ S.push(gRec); await saveVenta(gRec); }
+      await sNOM();
+      bitacora('asistencia_dia_pagado_aparte',{accion:'Marcó como pagado el mismo día '+dia+' de '+emp.nombre+' por '+fmt(monto)+(nota?' ('+nota+')':'')+(ant?' · anticipo '+ant.metodo:' · anticipo ya registrado'),empleado:emp.nombre,dia,monto});
+      asistPerData.clave=''; render();
+      alert('Listo. El '+dia+' sale del cálculo de horas'+(ant?' y quedó un anticipo de '+fmt(monto)+' ('+ant.metodo+')':'')+'.\nEn Nómina → Pagar nómina aparecerá «+ Día trabajado pagado aparte» y se descontará el anticipo: el neto no cambia.'+avisoCaja);
+    }
+    catch(err){ NOM.diasPagados=antes; NOM.anticipos=antesAnt; avisoError(msgError(err,'registrar el día pagado')); }
   }));
   qa('[data-ap-pagdia-quitar]').forEach(b=>b.addEventListener('click',async()=>{
     const x=(NOM.diasPagados||[]).find(y=>y.id===b.dataset.apPagdiaQuitar); if(!x) return;
     const emp=empById(x.empId);
     if(emp&&pagoDePeriodo(emp.id,asistPerMes,asistPerQ)){alert('Este periodo ya se pagó en Nómina.');return;}
-    if(!confirm('¿Quitar la marca «pagado el mismo día» del '+x.dia+' ('+fmt(x.monto)+')?\nEse día volverá a entrar en el cálculo de horas.')) return;
-    const antes=NOM.diasPagados;
+    const ant=x.anticipoId?(NOM.anticipos||[]).find(a=>a.id===x.anticipoId):null;
+    if(ant&&(ant.pagado||(+ant.abonado||0)>0.005)){alert('El anticipo de este día ya se descontó en un pago de Nómina. Anule primero ese pago.');return;}
+    if(NOM.pagos.some(p=>(p.diasPag||[]).some(d=>d.id===x.id))){alert('Este día ya entró en un rol pagado. Anule primero ese pago en Nómina.');return;}
+    if(!confirm('¿Quitar la marca «pagado el mismo día» del '+x.dia+' ('+fmt(x.monto)+')?\nEse día volverá a entrar en el cálculo de horas'+(ant?' y se eliminará su anticipo'+(ant.gastoId?' (y se anulará su gasto en Caja)':''):'')+'.')) return;
+    const antes=NOM.diasPagados, antesAnt=NOM.anticipos;
     NOM.diasPagados=antes.filter(y=>y.id!==x.id);
+    if(ant){
+      if(ant.gastoId){const g=S.find(z=>z.id===ant.gastoId);if(g){g.anulada=true;g.anuladaPor=turnoUser;g.anuladaPorAuth=authUser();g.anuladaFecha=localISO();g.anuladaMotivo='Día pagado aparte quitado en Asistencia';await saveVenta(g);}}
+      NOM.anticipos=antesAnt.filter(a=>a.id!==ant.id);
+    }
     try{ await sNOM(); bitacora('asistencia_dia_pagado_quitado',{accion:'Quitó «pagado el mismo día» del '+x.dia+' de '+((emp&&emp.nombre)||'')+' ('+fmt(x.monto)+')',empleado:(emp&&emp.nombre)||'',dia:x.dia}); asistPerData.clave=''; render(); }
-    catch(err){ NOM.diasPagados=antes; avisoError(msgError(err,'quitar el día pagado')); }
+    catch(err){ NOM.diasPagados=antes; NOM.anticipos=antesAnt; avisoError(msgError(err,'quitar el día pagado')); }
   }));
   qa('[data-ap-alm-ex]').forEach(b=>b.addEventListener('click',async()=>{
     const uid=b.dataset.apAlmEx, dia=b.dataset.dia, persona=ASIST.per[uid], emp=asistEmpDe(persona);
