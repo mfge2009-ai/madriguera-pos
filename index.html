@@ -9357,7 +9357,7 @@ function rNomina(){
       return `<div class="mrow" style="margin-bottom:5px">
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:13px">${esc(e.nombre)}</div>
-          <div style="font-size:11px;color:var(--text3)">${esPorHoras(e)&&!horasAprob(e,nomQ)?'<span style="color:var(--amb)">Por horas: falta aprobar las horas de este periodo en Asistencia</span>':`${fmt(mitadSueldo(e,nomQ))} ${esPorHoras(e)?'horas':'sueldo'}${e.decimo!==false?` + ${fmt(mitadDecimo(e,nomQ))} décimo`:''}${rep.total>0?` · −${fmt(rep.total)} vales`:''} · Neto <b style="color:var(--text)">${fmt(neto)}</b>`}</div>
+          <div style="font-size:11px;color:var(--text3)">${esPorHoras(e)&&!horasAprob(e,nomQ)?'<span style="color:var(--amb)">Por horas: falta aprobar las horas de este periodo en Asistencia</span>':`${fmt(mitadSueldo(e,nomQ))} ${esPorHoras(e)?'horas':'sueldo'}${montoDiasPag(e,nomQ)>0?` + ${fmt(montoDiasPag(e,nomQ))} día(s) pagado(s) aparte`:''}${e.decimo!==false?` + ${fmt(mitadDecimo(e,nomQ))} décimo`:''}${rep.total>0?` · −${fmt(rep.total)} vales`:''} · Neto <b style="color:var(--text)">${fmt(neto)}</b>`}</div>
         </div>
         ${!yaPago&&esPorHoras(e)&&!horasAprob(e,nomQ)?`<button class="btn btn-g btn-sm" data-nomasist="1" style="flex-shrink:0">Aprobar horas →</button>`:yaPago?`<span class="badge" style="background:var(--gbg);color:var(--grn);font-size:10px;flex-shrink:0">✓ Pagado</span>`:`<button class="btn btn-acc btn-sm" data-ppay="${e.id}" style="flex-shrink:0">Pagar</button>`}
       </div>${extra}`;
