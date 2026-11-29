@@ -9706,10 +9706,24 @@ function asistResumen(p,marcas,desde,hasta){
   const dias=AC.clasificar(tramosPago.filter(t=>!setPag.has(AC.diaDe(t.ini))),p.horario||{},cfg), tot=AC.sumar(dias);
   const hastaPunt=hasta<today()?hasta:today();
   const punt=desde<=hastaPunt?AC.puntualidad(ms,p.horario||{},desde,hastaPunt,cfg):[];
+  // Atrasos: primero se compensan con las horas suplementarias del periodo
+  // (quien llega tarde no cobra recargo por quedarse más tarde). Lo que queda:
+  // · por horas: ya no se paga (no trabajó ese tiempo), no hay otro descuento;
+  // · sueldo fijo: descuento sugerido = minutos × (sueldo ÷ 240 ÷ 60).
+  const atrasos=punt.filter(x=>x.tipo==='atraso'&&!setPag.has(x.dia));
+  const minAtraso=atrasos.reduce((s,x)=>s+(+x.min||0),0);
+  const compAtraso=Math.min(minAtraso,tot.sup50+tot.sup100);
+  if(compAtraso>0){
+    const d50=Math.min(compAtraso,tot.sup50), d100=compAtraso-d50;
+    tot.sup50=Math.round((tot.sup50-d50)*100)/100; tot.sup100=Math.round((tot.sup100-d100)*100)/100;
+    tot.ord=Math.round((tot.ord+compAtraso)*100)/100;
+  }
+  const atrasoNeto=Math.max(0,minAtraso-compAtraso);
+  const descAtrasos=emp&&emp.modalidad!=='hora'?r2((tarifa/60)*atrasoNeto):0;
   const monto=emp&&emp.modalidad==='hora'?AC.montoDe(tot,tarifa):0;
   // Sueldo fijo: valor sugerido de suplementarias y extraordinarias (hora = sueldo ÷ 240)
   const extraFijo=emp&&emp.modalidad!=='hora'?r2((tarifa/60)*(tot.sup50*1.5+tot.sup100*2+tot.ext*2)):0;
-  return {ms,r,dias,tot,punt,emp,tarifa,monto,extraFijo,almuerzosAuto,pagadosDia,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
+  return {ms,r,dias,tot,punt,emp,tarifa,monto,extraFijo,almuerzosAuto,pagadosDia,minAtraso,compAtraso,atrasoNeto,descAtrasos,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
 }
 
 // ── Vista ─────────────────────────────────────────────────────
@@ -9853,11 +9867,11 @@ function rAsistPeriodo(){
     let pago='';
     if(!e) pago=`<div style="font-size:11px;color:var(--amb)">Sin ficha de Nómina vinculada (pestaña Personal).</div>`;
     else if(e.modalidad==='hora'){
-      pago=`<div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>A pagar por horas (${fmt(R.tarifa)}/h)</span><span>${fmt(R.monto)}</span></div>
+      pago=`${R.atrasoNeto>0?`<div style="font-size:11px;color:var(--text3);margin-top:4px">Los ${R.atrasoNeto} min de atraso no compensados ya quedan fuera del pago (no se pagan horas no trabajadas).</div>`:''}<div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>A pagar por horas (${fmt(R.tarifa)}/h)</span><span>${fmt(R.monto)}</span></div>
       ${apr?`<div style="font-size:11px;color:var(--grn);margin-top:4px">✓ Aprobado ${fmt(apr.monto)} el ${new Date(apr.fecha).toLocaleString('es-EC')} por ${esc(apr.resp||'')}${Math.abs(apr.monto-R.monto)>0.005?` <b style="color:var(--amb)">· cálculo actual ${fmt(R.monto)}</b>`:''}</div>`:''}
       ${pagado?`<div style="font-size:11px;color:var(--text3)">Periodo ya pagado en Nómina.</div>`:`<button class="btn btn-acc btn-sm" style="margin-top:8px" data-apaprobar="${esc(p.uid)}">${apr?'Volver a aprobar':'Aprobar horas para la Nómina'}</button>`}`;
     } else {
-      pago=`<div style="font-size:11px;color:var(--text3);border-top:1px solid var(--border);padding-top:6px;margin-top:4px">Sueldo fijo. ${R.extraFijo>0?`Valor sugerido de horas suplementarias/extraordinarias: <b style="color:var(--text)">${fmt(R.extraFijo)}</b> (hora = sueldo ÷ 240). Si corresponde, agréguelo como «Bono / extra» al pagar.`:'Sin horas suplementarias ni extraordinarias.'}</div>`;
+      pago=`<div style="font-size:11px;color:var(--text3);border-top:1px solid var(--border);padding-top:6px;margin-top:4px">Sueldo fijo. ${R.extraFijo>0?`Valor sugerido de horas suplementarias/extraordinarias: <b style="color:var(--text)">${fmt(R.extraFijo)}</b> (hora = sueldo ÷ 240). Si corresponde, agréguelo como «Bono / extra» al pagar.`:'Sin horas suplementarias ni extraordinarias por pagar.'}${R.descAtrasos>0?`<div style="margin-top:4px;color:var(--red)">Descuento sugerido por atrasos: <b>${fmt(R.descAtrasos)}</b> (${R.atrasoNeto} min sin compensar × hora ${fmt(R.tarifa)}). Regístrelo en Nómina → Pagar nómina → «Otros descuentos».</div>`:''}</div>`;
     }
     const det=asistDetalle===p.uid?`<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px">${Object.values(R.dias).map(d=>{
       const md=R.r.marcas.filter(m=>AC.diaDe(m.ts)===d.dia);
@@ -9881,12 +9895,13 @@ function rAsistPeriodo(){
         ${t.ext>0?fila('Extraordinarias: '+(cfg.descansoExtra===false?'feriado':'descanso o feriado')+' (+100%)',AC.fmtMin(t.ext)):''}
         ${t.tol>0?fila('<span style="color:var(--text3)">Minutos de más tolerados (no se pagan)</span>',AC.fmtMin(t.tol),'hasta '+cfg.tolSup+' min por día'):''}
         ${R.pagadosDia.length?fila('<span style="color:var(--grn)">Pagado aparte el mismo día</span>',R.pagadosDia.length+' día(s) · '+fmt(R.pagadosDia.reduce((s,x)=>s+(+x.monto||0),0)),'no entra en las horas'):''}
-        ${atrasos.length?fila('<span style="color:var(--amb)">Atrasos</span>',atrasos.length,atrasos.reduce((s,x)=>s+x.min,0)+' min en total'):''}
+        ${atrasos.length?fila('<span style="color:var(--amb)">Atrasos</span>',atrasos.length,atrasos.reduce((s,x)=>s+x.min,0)+' min en total: '+atrasos.map(x=>x.dia.slice(8)+' ('+x.min+')').join(', ')):''}
+        ${R.compAtraso>0?fila('<span style="color:var(--amb)">Atrasos compensados con suplementarias</span>',AC.fmtMin(R.compAtraso),'pasan a ordinarias, sin recargo'):''}
         ${faltas.length?fila('<span style="color:var(--red)">Faltas</span>',faltas.length,faltas.map(f=>f.dia.slice(8)).join(', ')):''}
       </div>
       ${R.r.anomalias.length?`<div style="font-size:11px;background:var(--abg);color:var(--amb);border-radius:var(--rs);padding:7px 9px;margin-top:6px">${R.r.anomalias.map(a=>`<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px"><span>• ${esc(a.txt)}</span>${a.sinSalida?asistBotonSalida(p.uid,a.ts):''}</div>`).join('')}</div>`:''}
       ${pago}${det}
-    </div>`;}).join('')+`<div style="font-size:11px;color:var(--text3)">Cálculo: hasta 8 h diarias ordinarias; lo que pasa de 8 h, suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que el exceso del día no pase de la tolerancia configurada (esos minutos no se pagan); ${(ASIST.cfg||{}).descansoExtra===false?'feriados':'días de descanso o feriados'}, 100 %; recargo nocturno de 25 % entre 19:00 y 06:00. Los días marcados «Pagado el mismo día» no entran en el cálculo. En turnos de al menos 4 h 30 min con solo entrada y salida (por horas o sueldo fijo) el cálculo descuenta 30 min de almuerzo, salvo que la entrada sea a las 13:00 o después. Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla. Verifique los criterios con su contador.</div>`;
+    </div>`;}).join('')+`<div style="font-size:11px;color:var(--text3)">Cálculo: hasta 8 h diarias ordinarias; lo que pasa de 8 h, suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que el exceso del día no pase de la tolerancia configurada (esos minutos no se pagan); ${(ASIST.cfg||{}).descansoExtra===false?'feriados':'días de descanso o feriados'}, 100 %; recargo nocturno de 25 % entre 19:00 y 06:00. Los días marcados «Pagado el mismo día» no entran en el cálculo. Los minutos de atraso se compensan primero con las suplementarias del periodo; en sueldo fijo, lo que quede se sugiere como descuento (hora = sueldo ÷ 240). En turnos de al menos 4 h 30 min con solo entrada y salida (por horas o sueldo fijo) el cálculo descuenta 30 min de almuerzo, salvo que la entrada sea a las 13:00 o después. Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla. Verifique los criterios con su contador.</div>`;
 }
 const DIAS_SEM=[['1','Lunes'],['2','Martes'],['3','Miércoles'],['4','Jueves'],['5','Viernes'],['6','Sábado'],['0','Domingo']];
 function rAsistPersonal(){
@@ -10324,12 +10339,13 @@ async function asistAprobar(uid){
   if(t.sup50+t.sup100) msg+='Suplementarias: '+AC.fmtMin(t.sup50+t.sup100)+'\n';
   if(t.ext) msg+='Extraordinarias: '+AC.fmtMin(t.ext)+'\n';
   if(t.tol) msg+='Minutos de más tolerados (no se pagan): '+AC.fmtMin(t.tol)+'\n';
+  if(R.minAtraso) msg+='Atrasos: '+R.minAtraso+' min'+(R.compAtraso?' ('+R.compAtraso+' compensados con suplementarias)':'')+'\n';
   if(R.pagadosDia.length) msg+='Días pagados aparte el mismo día (fuera del cálculo): '+R.pagadosDia.map(x=>x.dia.slice(8)+' '+fmt(x.monto)).join(', ')+'\n';
   msg+='─────────────\nMONTO: '+fmt(R.monto)+'\n\nQuedará disponible en Nómina → Pagar nómina.';
   if(!confirm(msg))return;
   const reg={id:perId(asistPerMes,asistPerQ)+'_'+e.id,empId:e.id,uid,periodoId:perId(asistPerMes,asistPerQ),desde,hasta,
     min:{total:t.total,ord:t.ord,noc:t.noc,sup50:t.sup50,sup100:t.sup100,ext:t.ext},tarifa:R.tarifa,monto:R.monto,
-    almuerzosAuto:[...R.almuerzosAuto.keys()],diasPagados:R.pagadosDia.map(x=>({dia:x.dia,monto:x.monto})),minTolerados:t.tol||0,marcas:R.ms.length,sinSalida:R.sinSalida.length,fecha:localISO(),resp:turnoUser,respAuth:authUser()};
+    almuerzosAuto:[...R.almuerzosAuto.keys()],diasPagados:R.pagadosDia.map(x=>({dia:x.dia,monto:x.monto})),minTolerados:t.tol||0,minAtraso:R.minAtraso||0,compAtraso:R.compAtraso||0,marcas:R.ms.length,sinSalida:R.sinSalida.length,fecha:localISO(),resp:turnoUser,respAuth:authUser()};
   NOM.horas=(NOM.horas||[]).filter(h=>h.id!==reg.id); NOM.horas.push(reg);
   try{ await sNOM(); bitacora('asistencia_horas_aprobadas',{accion:'Aprobó '+AC.fmtMin(t.total)+' = '+fmt(R.monto)+' de '+e.nombre+' · '+perLabel(asistPerMes,asistPerQ),empleado:e.nombre,monto:R.monto}); render(); }
   catch(err){ avisoError(msgError(err,'aprobar las horas')); }
