@@ -170,7 +170,7 @@ export function puntualidad(marcas, horario, desdeDia, hastaDia, cfg = CFG_DEF, 
         txt: dia === diaDe(ahora) ? 'No ha marcado entrada (horario ' + h.ini + ')' : 'Falta: sin marcas (horario ' + h.ini + '–' + h.fin + ')'});
       continue;
     }
-    const atraso = Math.round((ent.ts - ini) / MIN);
+    const atraso = Math.floor((ent.ts - ini) / MIN);   // minutos completos después de la hora de entrada
     if (atraso > cfg.tolEntrada) out.push({dia, tipo: 'atraso', min: atraso, txt: 'Atraso de ' + atraso + ' min (entró ' + horaDe(ent.ts) + ', horario ' + h.ini + ')'});
     const sal = [...delDia].reverse().find(m => m.tipo === 'salida');
     if (sal && sal.ts < fin - cfg.tolEntrada * MIN) {
