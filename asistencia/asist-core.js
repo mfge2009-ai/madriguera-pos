@@ -14,6 +14,10 @@
 //     administración registre la salida con su motivo.
 //   - Por día (el del inicio del tramo): hasta 8 h ordinarias; lo que
 //     pasa de 8 h es suplementario (50 %; 100 % entre 00:00 y 06:00).
+//   - Tolerancia (cfg.tolSup, 15 min por defecto): si el exceso del día
+//     sobre 8 h no pasa de la tolerancia, no es suplementario y no se paga
+//     (son los minutos de más al marcar la salida). Si la pasa, todo el
+//     exceso es suplementario.
 //   - Día de descanso del trabajador (fuera de su horario) o feriado:
 //     todas las horas son extraordinarias (100 %).
 //   - Recargo nocturno 25 % sobre horas ordinarias entre 19:00 y 06:00.
@@ -23,7 +27,7 @@ export const TIPOS = ['entrada','pausa','permiso','regreso','salida'];
 export const TIPO_TXT = {entrada:'Entrada', pausa:'Inicio de pausa', permiso:'Salida con permiso',
   regreso:'Regreso', salida:'Salida', anula:'Anulación'};
 export const CFG_DEF = {radio:80, precMax:150, tolEntrada:5, tolRetorno:15, pausaMax:60,
-  nocturno:true, descansoExtra:true, feriados:[]};
+  nocturno:true, descansoExtra:true, feriados:[], tolSup:15};
 
 const MIN = 60000;
 export const r2 = n => Math.round((+n || 0) * 100) / 100;
@@ -118,7 +122,7 @@ export function clasificar(tramos, horario, cfg = CFG_DEF) {
   const res = {};
   for (const dia of Object.keys(porDia).sort()) {
     const extra = esDiaExtra(dia, horario, cfg);
-    const c = {dia, extra, total: 0, ord: 0, noc: 0, sup50: 0, sup100: 0, ext: 0};
+    const c = {dia, extra, total: 0, ord: 0, noc: 0, sup50: 0, sup100: 0, ext: 0, tol: 0};
     let acum = 0;
     for (const t of porDia[dia].sort((a, b) => a.ini - b.ini)) {
       for (let x = t.ini; x < t.fin; x += MIN) {
@@ -132,7 +136,9 @@ export function clasificar(tramos, horario, cfg = CFG_DEF) {
         acum += w; c.total += w;
       }
     }
-    for (const k of ['total','ord','noc','sup50','sup100','ext']) c[k] = Math.round(c[k] * 100) / 100;
+    const exceso = c.sup50 + c.sup100, tolSup = Math.max(0, +cfg.tolSup || 0);
+    if (exceso > 0 && exceso <= tolSup + 1e-9) { c.tol = exceso; c.total -= exceso; c.sup50 = 0; c.sup100 = 0; }
+    for (const k of ['total','ord','noc','sup50','sup100','ext','tol']) c[k] = Math.round(c[k] * 100) / 100;
     res[dia] = c;
   }
   return res;
@@ -142,7 +148,7 @@ export function montoDe(c, tarifa) {
   return r2(t * (c.ord + c.noc * 0.25 + c.sup50 * 1.5 + c.sup100 * 2 + c.ext * 2));
 }
 export function sumar(dias) {
-  const s = {total: 0, ord: 0, noc: 0, sup50: 0, sup100: 0, ext: 0};
+  const s = {total: 0, ord: 0, noc: 0, sup50: 0, sup100: 0, ext: 0, tol: 0};
   for (const c of Object.values(dias)) for (const k in s) s[k] += c[k] || 0;
   for (const k in s) s[k] = Math.round(s[k] * 100) / 100;
   return s;
