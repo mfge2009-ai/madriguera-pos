@@ -9655,6 +9655,9 @@ const asistTarifa=e=>!e?0:(e.modalidad==='hora'?(+e.tarifaHora||0):r2((+e.sueldo
 const ASIST_ALMUERZO_MIN=30;
 const ASIST_ALMUERZO_DESPUES_MIN=4*60;
 const ASIST_ALMUERZO_AUTO_TXT='Almuerzo automático de 30 min';
+// Quien entra a esta hora o después ya almorzó antes de llegar: no se le descuenta almuerzo.
+const ASIST_ALMUERZO_HASTA_H=13;
+const asistEntraAntesDelAlmuerzo=ts=>new Date(ts).getHours()<ASIST_ALMUERZO_HASTA_H;
 function asistAlmuerzosAutomaticos(r,p,fechasPagadas){
   const marcasPorDia=new Map(), almuerzos=new Map();
   for(const marca of r.marcas){
@@ -9665,6 +9668,8 @@ function asistAlmuerzosAutomaticos(r,p,fechasPagadas){
   for(const tramo of r.tramos){
     const dia=AC.diaDe(tramo.ini), marcas=marcasPorDia.get(dia)||[];
     if(fechasPagadas ? !fechasPagadas.includes(dia) : p.almuerzoTrabajado?.[dia]) continue;
+    // Periodos ya pagados conservan lo que se aplicó al pagarlos; la hora de corte rige desde ahora.
+    if(!fechasPagadas&&!asistEntraAntesDelAlmuerzo(tramo.ini)) continue;
     if(marcas.length!==2||marcas[0].tipo!=='entrada'||marcas[1].tipo!=='salida'||
        marcas[0].ts!==tramo.ini||marcas[1].ts!==tramo.fin) continue;
     const ini=tramo.ini+ASIST_ALMUERZO_DESPUES_MIN*60000, fin=ini+ASIST_ALMUERZO_MIN*60000;
@@ -9684,7 +9689,8 @@ function asistResumen(p,marcas,desde,hasta){
   const mes=desde.slice(0,7), quincena=desde.endsWith('-01')?'Q1':'Q2';
   const pagado=emp&&pagoDePeriodo(emp.id,mes,quincena);
   const fechasPagadas=pagado?(horasDe(emp.id,perId(mes,quincena))?.almuerzosAuto||[]):null;
-  const almuerzosAuto=emp?.modalidad==='hora'?asistAlmuerzosAutomaticos(r,p,fechasPagadas):new Map();
+  // Por horas y sueldo fijo: si no marcan el almuerzo, se descuentan 30 min automáticos.
+  const almuerzosAuto=emp?asistAlmuerzosAutomaticos(r,p,fechasPagadas):new Map();
   const tramosPago=r.tramos.flatMap(t=>{
     const pausa=almuerzosAuto.get(AC.diaDe(t.ini));
     if(!pausa) return [t];
@@ -9800,7 +9806,7 @@ function asistAlmuerzosPendientes(marcas,mes,q){
     const duracion=salida.ts-entrada.ts;
     if(duracion<=30*60000||duracion>ASIST_MAX_TURNO) continue;
     const emp=asistEmpDe(ASIST.per[entrada.uid]);
-    if(!emp||emp.modalidad!=='hora'||pagoDePeriodo(emp.id,mes,q)) continue;
+    if(!emp||pagoDePeriodo(emp.id,mes,q)||!asistEntraAntesDelAlmuerzo(entrada.ts)) continue;
     turnos.push({entrada,salida,dia:AC.diaDe(entrada.ts),nombre:emp.nombre});
   }
   return turnos.sort((a,b)=>b.dia.localeCompare(a.dia)||a.nombre.localeCompare(b.nombre));
@@ -9880,7 +9886,7 @@ function rAsistPeriodo(){
       </div>
       ${R.r.anomalias.length?`<div style="font-size:11px;background:var(--abg);color:var(--amb);border-radius:var(--rs);padding:7px 9px;margin-top:6px">${R.r.anomalias.map(a=>`<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px"><span>• ${esc(a.txt)}</span>${a.sinSalida?asistBotonSalida(p.uid,a.ts):''}</div>`).join('')}</div>`:''}
       ${pago}${det}
-    </div>`;}).join('')+`<div style="font-size:11px;color:var(--text3)">Cálculo: hasta 8 h diarias ordinarias; lo que pasa de 8 h, suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que el exceso del día no pase de la tolerancia configurada (esos minutos no se pagan); ${(ASIST.cfg||{}).descansoExtra===false?'feriados':'días de descanso o feriados'}, 100 %; recargo nocturno de 25 % entre 19:00 y 06:00. Los días marcados «Pagado el mismo día» no entran en el cálculo. En turnos por hora de al menos 4 h 30 min con solo entrada y salida el cálculo descuenta 30 min de almuerzo. Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla. Verifique los criterios con su contador.</div>`;
+    </div>`;}).join('')+`<div style="font-size:11px;color:var(--text3)">Cálculo: hasta 8 h diarias ordinarias; lo que pasa de 8 h, suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que el exceso del día no pase de la tolerancia configurada (esos minutos no se pagan); ${(ASIST.cfg||{}).descansoExtra===false?'feriados':'días de descanso o feriados'}, 100 %; recargo nocturno de 25 % entre 19:00 y 06:00. Los días marcados «Pagado el mismo día» no entran en el cálculo. En turnos de al menos 4 h 30 min con solo entrada y salida (por horas o sueldo fijo) el cálculo descuenta 30 min de almuerzo, salvo que la entrada sea a las 13:00 o después. Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla. Verifique los criterios con su contador.</div>`;
 }
 const DIAS_SEM=[['1','Lunes'],['2','Martes'],['3','Miércoles'],['4','Jueves'],['5','Viernes'],['6','Sábado'],['0','Domingo']];
 function rAsistPersonal(){
