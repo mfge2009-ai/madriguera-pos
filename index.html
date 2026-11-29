@@ -9722,7 +9722,9 @@ function asistResumen(p,marcas,desde,hasta){
   const feriadosPend=Object.keys(minPag).filter(d=>!diasPagados.some(x=>x.dia===d)).sort().map(d=>({dia:d,min:minPag[d].total||0}));
   const dias=AC.clasificar(tramosPago.filter(t=>!setPag.has(AC.diaDe(t.ini))),p.horario||{},cfg), tot=AC.sumar(dias);
   const hastaPunt=hasta<today()?hasta:today();
-  const punt=desde<=hastaPunt?AC.puntualidad(ms,p.horario||{},desde,hastaPunt,cfg):[];
+  // Personal por horas: no hay atrasos ni faltas; se paga solo el tiempo
+  // trabajado (llegar tarde ya es menos tiempo). Solo sueldo fijo tiene puntualidad.
+  const punt=emp&&emp.modalidad!=='hora'&&desde<=hastaPunt?AC.puntualidad(ms,p.horario||{},desde,hastaPunt,cfg):[];
   // Atrasos: primero se compensan con las horas suplementarias del periodo
   // (quien llega tarde no cobra recargo por quedarse más tarde). Lo que queda:
   // · por horas: ya no se paga (no trabajó ese tiempo), no hay otro descuento;
@@ -9887,7 +9889,7 @@ function rAsistPeriodo(){
     let pago='';
     if(!e) pago=`<div style="font-size:11px;color:var(--amb)">Sin ficha de Nómina vinculada (pestaña Personal).</div>`;
     else if(e.modalidad==='hora'){
-      pago=`${R.atrasoNeto>0?`<div style="font-size:11px;color:var(--text3);margin-top:4px">Los ${R.atrasoNeto} min de atraso no compensados ya quedan fuera del pago (no se pagan horas no trabajadas).</div>`:''}<div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>A pagar por horas (${fmt(R.tarifa)}/h)</span><span>${fmt(R.monto)}</span></div>
+      pago=`<div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>A pagar por horas (${fmt(R.tarifa)}/h)</span><span>${fmt(R.monto)}</span></div>
       ${apr?`<div style="font-size:11px;color:var(--grn);margin-top:4px">✓ Aprobado ${fmt(apr.monto)} el ${new Date(apr.fecha).toLocaleString('es-EC')} por ${esc(apr.resp||'')}${Math.abs(apr.monto-R.monto)>0.005?` <b style="color:var(--amb)">· cálculo actual ${fmt(R.monto)}</b>`:''}</div>`:''}
       ${pagado?`<div style="font-size:11px;color:var(--text3)">Periodo ya pagado en Nómina.</div>`:`<button class="btn btn-acc btn-sm" style="margin-top:8px" data-apaprobar="${esc(p.uid)}">${apr?'Volver a aprobar':'Aprobar horas para la Nómina'}</button>`}`;
     } else {
@@ -9923,7 +9925,7 @@ function rAsistPeriodo(){
       </div>
       ${R.r.anomalias.length?`<div style="font-size:11px;background:var(--abg);color:var(--amb);border-radius:var(--rs);padding:7px 9px;margin-top:6px">${R.r.anomalias.map(a=>`<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px"><span>• ${esc(a.txt)}</span>${a.sinSalida?asistBotonSalida(p.uid,a.ts):''}</div>`).join('')}</div>`:''}
       ${pago}${det}
-    </div>`;}).join('')+`<div style="font-size:11px;color:var(--text3)">Cálculo: hasta 8 h diarias ordinarias; lo que pasa de 8 h, suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que el exceso del día no pase de la tolerancia configurada (esos minutos no se pagan); ${(ASIST.cfg||{}).descansoExtra===false?'feriados':'días de descanso o feriados'}, 100 %; recargo nocturno de 25 % entre 19:00 y 06:00. Los días marcados «Pagado el mismo día» no entran en el cálculo${(ASIST.cfg||{}).feriadoAparte===true?', ni los feriados de la lista (se pagan aparte)':''}. Los minutos de atraso se compensan primero con las suplementarias del periodo; en sueldo fijo, lo que quede se sugiere como descuento (hora = sueldo ÷ 240). En turnos de al menos 4 h 30 min con solo entrada y salida (por horas o sueldo fijo) el cálculo descuenta 30 min de almuerzo, salvo que la entrada sea a las 13:00 o después. Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla. Verifique los criterios con su contador.</div>`;
+    </div>`;}).join('')+`<div style="font-size:11px;color:var(--text3)">Cálculo: hasta 8 h diarias ordinarias; lo que pasa de 8 h, suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que el exceso del día no pase de la tolerancia configurada (esos minutos no se pagan); ${(ASIST.cfg||{}).descansoExtra===false?'feriados':'días de descanso o feriados'}, 100 %; recargo nocturno de 25 % entre 19:00 y 06:00. Los días marcados «Pagado el mismo día» no entran en el cálculo${(ASIST.cfg||{}).feriadoAparte===true?', ni los feriados de la lista (se pagan aparte)':''}. Sueldo fijo: los minutos de atraso se compensan primero con las suplementarias del periodo y lo que quede se sugiere como descuento (hora = sueldo ÷ 240). Por horas: no hay atrasos ni faltas, se paga solo el tiempo trabajado. En turnos de al menos 4 h 30 min con solo entrada y salida (por horas o sueldo fijo) el cálculo descuenta 30 min de almuerzo, salvo que la entrada sea a las 13:00 o después. Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla. Verifique los criterios con su contador.</div>`;
 }
 const DIAS_SEM=[['1','Lunes'],['2','Martes'],['3','Miércoles'],['4','Jueves'],['5','Viernes'],['6','Sábado'],['0','Domingo']];
 function rAsistPersonal(){
