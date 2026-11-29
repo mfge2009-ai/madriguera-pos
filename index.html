@@ -9712,13 +9712,13 @@ function asistResumen(p,marcas,desde,hasta){
   // · sueldo fijo: descuento sugerido = minutos × (sueldo ÷ 240 ÷ 60).
   const atrasos=punt.filter(x=>x.tipo==='atraso'&&!setPag.has(x.dia));
   const minAtraso=atrasos.reduce((s,x)=>s+(+x.min||0),0);
-  const compAtraso=Math.min(minAtraso,tot.sup50+tot.sup100);
+  const compAtraso=Math.round(Math.min(minAtraso,tot.sup50+tot.sup100)*100)/100;
   if(compAtraso>0){
     const d50=Math.min(compAtraso,tot.sup50), d100=compAtraso-d50;
     tot.sup50=Math.round((tot.sup50-d50)*100)/100; tot.sup100=Math.round((tot.sup100-d100)*100)/100;
     tot.ord=Math.round((tot.ord+compAtraso)*100)/100;
   }
-  const atrasoNeto=Math.max(0,minAtraso-compAtraso);
+  const atrasoNeto=Math.max(0,Math.round(minAtraso-compAtraso));
   const descAtrasos=emp&&emp.modalidad!=='hora'?r2((tarifa/60)*atrasoNeto):0;
   const monto=emp&&emp.modalidad==='hora'?AC.montoDe(tot,tarifa):0;
   // Sueldo fijo: valor sugerido de suplementarias y extraordinarias (hora = sueldo ÷ 240)
