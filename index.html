@@ -647,6 +647,11 @@ const db=(()=>{
 // contenido, asi que repetirla no duplica ni pisa nada.
 const ESPERA_SERVIDOR_MS=6000;
 const ESPERA_BITACORA_MS=20000;   // FIX 22-oct: la bitacora espera mas (ver bitacora())
+// 29-nov-2026: la mesa espera 20 s como la bitacora. Con 6 s, una respuesta
+// lenta del servidor se trataba como fallo, se guardaba una foto completa de
+// las mesas en el navegador y _retryBackups la subia minutos despues, borrando
+// las comandas del intervalo. Ese respaldo ya no existe para las mesas.
+const ESPERA_MESA_MS=20000;
 function conLimite(promesa,ms){
   const norm=Promise.resolve(promesa).then(v=>({ok:true,v}),e=>({ok:false,e}));
   return new Promise((res,rej)=>{
@@ -726,7 +731,7 @@ function registrarFallo(accion,e){
 function _contarPendientes(){
   let n=0;
   try{
-    ['tables','clientes','consigna','autores','nomina','gastos_fijos'].forEach(k=>{
+    ['clientes','consigna','autores','nomina','gastos_fijos'].forEach(k=>{
       if(localStorage.getItem('madu_bk_'+k))n++; });
     n+=Object.keys(JSON.parse(localStorage.getItem('madu_bk_ventas')||'{}')).length;
     n+=(JSON.parse(localStorage.getItem('madu_bk_vdel')||'[]')).length;
@@ -1203,7 +1208,11 @@ async function _write(key, data){
   _writeTimer=setTimeout(()=>{_writing=false;},2000);
   // fbSet ya muestra el aviso rojo; aqui solo queda el respaldo local y la
   // barra de pendientes, que no se cierra hasta que el dato suba de verdad.
-  try{ await fbSet(key,data); }catch(e){ console.error('Write error:',e); _backupLocal(key,data); registrarFallo('guardar "'+key+'"',e); avisoPendientes(); }
+  // 29-nov-2026: 'tables' NO se respalda en localStorage. Esa foto completa de
+  // las mesas, subida despues por _retryBackups, borraba las comandas
+  // ingresadas en el intervalo. Las mesas se guardan una por documento y la
+  // cola de Firestore las sube en orden.
+  try{ await fbSet(key,data); }catch(e){ console.error('Write error:',e); if(key!=='tables') _backupLocal(key,data); registrarFallo('guardar "'+key+'"',e); avisoPendientes(); }
   finally{ _writing=false; }
 }
 
@@ -1217,7 +1226,12 @@ async function _retryBackups(){
   // Deben estar TODAS las claves que se escriben con _write(). Faltaban
   // 'nomina' y 'gastos_fijos': se respaldaban en localStorage al fallar
   // pero nunca se reintentaban -> perdida silenciosa de datos.
-  const keys=['tables','clientes','consigna','autores','nomina','gastos_fijos'];
+  // 29-nov-2026: 'tables' sale de esta lista (ver el comentario de _write) y se
+  // descarta la foto que haya quedado en este navegador: subirla borraria las
+  // comandas de hoy.
+  try{ if(localStorage.getItem('madu_bk_tables')){ localStorage.removeItem('madu_bk_tables');
+    console.warn('Se descarto una foto vieja de las mesas guardada en este navegador.'); } }catch(e){}
+  const keys=['clientes','consigna','autores','nomina','gastos_fijos'];
   let recovered=0;
   for(const key of keys){
     const raw=localStorage.getItem('madu_bk_'+key);
@@ -1321,7 +1335,7 @@ async function _retryBackups(){
 
 // Check for pending backups (shows indicator)
 function _hasPendingBackups(){
-  return ['tables','clientes','consigna','autores'].some(k=>localStorage.getItem('madu_bk_'+k))||!!localStorage.getItem('madu_bk_ventas')||!!localStorage.getItem('madu_bk_vdel')||!!localStorage.getItem('madu_bk_prod')||!!localStorage.getItem('madu_bk_stock');
+  return ['clientes','consigna','autores'].some(k=>localStorage.getItem('madu_bk_'+k))||!!localStorage.getItem('madu_bk_ventas')||!!localStorage.getItem('madu_bk_vdel')||!!localStorage.getItem('madu_bk_prod')||!!localStorage.getItem('madu_bk_stock');
 }
 
 // FASE 2: cada venta es su propio documento en la coleccion "ventas".
@@ -1489,7 +1503,291 @@ async function migrarProductos(){
   await setDoc(doc(db,'madu','migracion_productos'),{done:true,total:arr.length,fecha:localISO()});
   console.log('Migracion de productos completada: '+arr.length+' productos');
 }
-const sT=()=>_write('tables',T);
+// ══ MESAS: UNA MESA = UN DOCUMENTO (29-nov-2026) ═════════════════════════
+// Antes las mesas vivian en UN solo documento (madu/tables) que cada equipo
+// reescribia completo. La ultima escritura que llegaba borraba todo lo que
+// habia entrado en el intervalo: la comanda que el mesero acababa de ingresar
+// desaparecia "al poco rato", y una mesa ya cobrada podia reaparecer con su
+// pedido y volver a cobrarse. Informe:
+// claude/comandas-se-borran-y-cobro-duplicado-2026-11-29.
+// Ahora cada mesa es un documento de la coleccion "mesas" y SOLO se escribe la
+// mesa que se toco, con merge. Una escritura vencida no puede afectar a otra
+// mesa, y sin internet la escritura se encola en Firestore y sube sola, en
+// orden (indispensable con el wifi del local).
+// Si las reglas de la coleccion todavia no estan publicadas, el POS vuelve solo
+// al metodo anterior y sigue cobrando: ver _mesasFallback().
+const MESAS_COL='mesas';
+let MESAS_MODO='coleccion';          // 'coleccion' | 'documento' (respaldo)
+let _loaded={};                      // que suscripciones ya trajeron datos
+const M_live=new Map();              // id -> mesa como esta en el servidor
+const M_pending=new Map();           // id -> mesa escrita aqui, sin confirmar
+const M_conf=new Map();              // id -> {m,t} confirmada, aun no devuelta
+const _mesaSent=new Map();           // id -> huella de lo ultimo visto/enviado
+const _mesaCuenta=new Map();         // freno contra un bucle de escrituras
+let _mesasSrvTs=0, _mesasErr=null, _mesasRender=()=>{}, _mesasUnsub=null;
+let _mesaRev=0, _mesasSembrado=false, _mesasFallbackHecho=false;
+// Identifica a este equipo: permite reconocer el eco de nuestra propia escritura
+const MI_EQUIPO=(()=>{ try{
+    let v=localStorage.getItem('madu_equipo');
+    if(!v){ v='eq'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); localStorage.setItem('madu_equipo',v); }
+    return v;
+  }catch(e){ return 'eq'+Math.random().toString(36).slice(2,8); } })();
+// Campos de la mesa que viajan al servidor. Las banderas internas de este
+// equipo (_rev, _pendDesde, _borrarSello) no se guardan.
+const MESA_CAMPOS=['id','name','orden','status','order','comandas','openedAt','pedidoWeb','apartadoRef',
+                   'cobradaEn','cobradaVentaId','cobradaPor'];
+const MESA_SELLO=['cobradaEn','cobradaVentaId','cobradaPor'];
+function _mesaLimpia(t){
+  const o={};
+  MESA_CAMPOS.forEach(k=>{ o[k]=(t[k]===undefined)?null:t[k]; });
+  o.id=String(t.id); o.name=t.name||''; o.status=t.status||'libre';
+  o.order=t.order||[]; o.comandas=t.comandas||[];
+  return o;
+}
+// El SELLO DEL COBRO solo se puede poner, nunca quitar por descuido: si el
+// valor local es nulo no se manda, y con merge el servidor conserva el que ya
+// tiene. Asi un equipo que no se entero del cobro no puede borrar la marca al
+// escribir esa mesa. Se retira a proposito solo al abrir un turno nuevo de la
+// mesa (mesaAbrir), que es cuando llega t._borrarSello.
+function _mesaPayload(t){
+  const o=_mesaLimpia(t);
+  if(!t._borrarSello) MESA_SELLO.forEach(k=>{ if(o[k]===null) delete o[k]; });
+  return o;
+}
+// Huella estable (claves ordenadas). Firestore devuelve los objetos con las
+// claves en otro orden; sin esto, el eco del servidor se veria como un cambio
+// y el POS se escribiria a si mismo en bucle.
+function _estable(v){
+  if(Array.isArray(v)) return v.map(_estable);
+  if(v&&typeof v==='object'&&!(v instanceof Date)){
+    const o={}; Object.keys(v).sort().forEach(k=>{ o[k]=_estable(v[k]); }); return o;
+  }
+  return (v===undefined)?null:v;
+}
+const _mesaHuella=t=>JSON.stringify(_estable(_mesaLimpia(t)));
+// Version local creciente: sirve para reconocer el eco de nuestra escritura
+function _mesaRevNueva(){ _mesaRev=Math.max(_mesaRev+1,Date.now()); return _mesaRev; }
+// Freno: si una misma mesa se escribiera en bucle, se corta y queda en consola.
+function _mesaDemasiado(id){
+  const ahora=Date.now(), c=_mesaCuenta.get(id);
+  if(!c||ahora-c.t0>10000){ _mesaCuenta.set(id,{t0:ahora,n:1}); return false; }
+  c.n++;
+  if(c.n>80){
+    if(c.n===81){ console.warn('mesas: demasiadas escrituras de',id,'- se frena 10 s');
+      try{ avisoError('El POS esta guardando la misma mesa muchas veces por segundo y se freno para no gastar la cuota. Recarga la pagina y avisa a administracion.'); }catch(e){}
+    }
+    return true;
+  }
+  return false;
+}
+
+// Reconstruye T sin perder lo que este equipo acaba de escribir. Mismo criterio
+// que rebuildS() para ventas desde el 6-nov: pendiente > confirmado que aun no
+// vuelve > servidor. Se conserva la MISMA referencia del arreglo T.
+function rebuildT(){
+  const ids=new Set([...M_live.keys(),...M_conf.keys(),...M_pending.keys()]);
+  const out=[];
+  ids.forEach(id=>{
+    const m=M_pending.get(id)||((M_conf.get(id)||{}).m)||M_live.get(id);
+    if(m) out.push(m);
+  });
+  out.sort((a,b)=>{
+    const oa=(typeof a.orden==='number')?a.orden:9999, ob=(typeof b.orden==='number')?b.orden:9999;
+    return (oa!==ob)?oa-ob:String(a.id).localeCompare(String(b.id),'es',{numeric:true});
+  });
+  T.length=0; out.forEach(m=>T.push(m));
+}
+
+// Guarda UNA mesa. No deja una foto de las mesas en localStorage: ese respaldo,
+// subido minutos despues, es lo que borraba las comandas.
+async function sMesa(t){
+  if(!t||!t.id) return false;
+  const id=String(t.id);
+  if(_mesaDemasiado(id)) return false;
+  _writing=true;
+  if(_writeTimer) clearTimeout(_writeTimer);
+  _writeTimer=setTimeout(()=>{_writing=false;},2000);
+  const rev=_mesaRevNueva();
+  t._rev=rev; t._pendDesde=Date.now();
+  M_pending.set(id,t);
+  _mesaSent.set(id,_mesaHuella(t));
+  const payload=Object.assign(_mesaPayload(t),
+    {_rev:rev, escritoPor:MI_EQUIPO, escritoCuenta:authUser(), actualizado:serverTimestamp()});
+  delete t._borrarSello;
+  try{
+    await conLimite(setDoc(doc(db,MESAS_COL,id),payload,{merge:true}),ESPERA_MESA_MS);
+    if(M_pending.get(id)===t){ M_pending.delete(id); M_conf.set(id,{m:t,t:Date.now()}); delete t._pendDesde; }
+    rebuildT();
+    return true;
+  }catch(e){
+    const c=(e&&e.code)||'';
+    if(c.includes('permission-denied')){ _mesasFallback('el servidor rechazo la escritura de la mesa'); return false; }
+    // No confirmo a tiempo: la escritura SIGUE en la cola de Firestore y la
+    // mesa se mantiene en pantalla (M_pending) hasta que el servidor la
+    // devuelva. syncRevisar() avisa en rojo si tarda mas de 20 segundos.
+    console.warn('sMesa: sin confirmar',id,c||e);
+    try{ syncRevisar(); }catch(e2){}
+    return false;
+  }
+}
+
+// Punto de entrada de siempre: guarda SOLO las mesas que cambiaron.
+function sT(){
+  if(MESAS_MODO==='documento'){ _write('tables',T); return; }
+  T.forEach(t=>{ if(t&&t.id&&_mesaSent.get(String(t.id))!==_mesaHuella(t)) sMesa(t); });
+}
+
+// Abre un turno nuevo de la mesa y retira el sello del cobro anterior. Solo lo
+// hace el equipo que de verdad la esta reabriendo (ver _mesaPayload).
+function mesaAbrir(t){
+  if(!t) return;
+  if(!t.openedAt) t.openedAt=localISO();
+  if(t.cobradaEn){ t.cobradaEn=null; t.cobradaVentaId=null; t.cobradaPor=null; t._borrarSello=true; }
+}
+// Esta mesa muestra un pedido que YA SE COBRO cuando tiene sello de cobro y su
+// apertura no es posterior al cobro: entonces lo que se ve reaparecio por una
+// desincronizacion y cobrarlo seria cobrar dos veces el mismo consumo.
+function mesaYaCobrada(t){
+  return !!(t&&t.cobradaEn&&!(t.openedAt&&String(t.openedAt)>String(t.cobradaEn)));
+}
+// Deja libre una mesa ya cobrada, sin registrar dinero. Queda en bitacora.
+async function liberarMesaCobrada(t){
+  if(!t) return;
+  const det=(t.order||[]).map(i=>(i.qty||1)+'x '+(i.name||'?')).join(', ');
+  const vid=String(t.cobradaVentaId||'');
+  t.order=[]; t.comandas=[]; t.status='libre'; t.openedAt=null; t.pedidoWeb=null; t.apartadoRef=null;
+  if(selT===t.id){ selT=null; cobConf=false; modoParcial=false; pagosParciales=[]; }
+  sT();
+  try{ bitacora('mesa_liberada_cobrada',{accion:'Libero '+(t.name||'la mesa')+': el pedido reaparecio despues del cobro'+(vid?' '+vid:''),
+    mesa:t.name||'', detalle:det, ventaId:vid}); }catch(e){}
+  render();
+}
+window.liberarMesaCobrada=liberarMesaCobrada;
+
+// Mesas fantasma: abiertas, sin pedido y sin comanda. Antes se limpiaban en
+// CADA redibujado del monitor, guardando el arreglo completo. Ahora se toca una
+// mesa a la vez y solo si lleva mas de 20 minutos asi, para no competir con una
+// mesa que otro equipo esta abriendo en este momento.
+function limpiarMesasFantasma(){
+  if(MESAS_MODO!=='coleccion') return;
+  const limite=Date.now()-20*60000;
+  T.forEach(t=>{
+    if(!t||!t.openedAt) return;
+    if((t.order||[]).length||(t.comandas||[]).length) return;
+    const ms=Date.parse(t.openedAt);
+    if(!isFinite(ms)||ms>limite) return;
+    t.openedAt=null; t.status='libre'; t.comandas=[];
+    sMesa(t);
+  });
+}
+
+// Siembra/migra la coleccion, SOLO cuando el servidor confirma que esta vacia.
+// Un fallo de red o de permisos no siembra nada (misma proteccion que la
+// Falencia 1 del catalogo). madu/tables se conserva intacto como respaldo.
+async function _mesasSembrar(){
+  if(_mesasSembrado) return;
+  _mesasSembrado=true;
+  let base=null;
+  try{
+    const old=await getDoc(doc(db,'madu','tables'));
+    if(old.exists()) base=old.data().v||null;
+  }catch(e){ console.warn('mesas: no se pudo leer madu/tables',e); _mesasSembrado=false; return; }
+  if(!base||!base.length) base=INIT_TABLES;
+  try{
+    const batch=writeBatch(db);
+    base.forEach((m,i)=>batch.set(doc(db,MESAS_COL,String(m.id)),
+      Object.assign(_mesaPayload(Object.assign({},m,{orden:(typeof m.orden==='number')?m.orden:i})),
+        {_rev:_mesaRevNueva(), escritoPor:MI_EQUIPO, escritoCuenta:authUser(), actualizado:serverTimestamp()})));
+    await conLimite(batch.commit(),ESPERA_MESA_MS);
+    const abiertas=base.filter(m=>m&&(m.order||[]).length).length;
+    try{ bitacora('mesas_migradas',{accion:'Migro '+base.length+' mesa(s) de madu/tables a la coleccion mesas'+(abiertas?' ('+abiertas+' con pedido abierto)':'')}); }catch(e){}
+  }catch(e){
+    _mesasSembrado=false;
+    if(String((e&&e.code)||'').includes('permission-denied')) _mesasFallback('el servidor rechazo la creacion de la coleccion');
+    else console.warn('mesas: no se pudo sembrar la coleccion',e);
+  }
+}
+
+// Vuelve al metodo anterior (documento unico) cuando faltan las reglas de la
+// coleccion. El local sigue cobrando; se avisa para que se publiquen.
+function _mesasFallback(motivo){
+  if(_mesasFallbackHecho||MESAS_MODO==='documento') return;
+  _mesasFallbackHecho=true;
+  MESAS_MODO='documento';
+  M_pending.clear(); M_conf.clear(); _mesaSent.clear();
+  try{ if(_mesasUnsub) _mesasUnsub(); }catch(e){}
+  _mesasUnsub=null;
+  console.warn('Mesas: metodo anterior, documento unico ('+motivo+')');
+  avisoError('Falta publicar en Firebase la regla de la coleccion "mesas" ('+motivo+'). El POS sigue funcionando con el metodo anterior: avisa a administracion.');
+  try{ bitacora('mesas_modo_anterior',{accion:'Mesas en el metodo anterior (documento unico): '+motivo}); }catch(e){}
+  _subMesasDoc();
+}
+
+function _mesasListas(){
+  _loaded['tables']=true;
+  if(_loaded['tables']&&_loaded['sales']) showApp();
+  if(_appShown&&!_writing) _mesasRender();
+  try{ syncRevisar(); }catch(e){}
+}
+
+// Suscripcion nueva: un documento por mesa.
+function _subMesasCol(){
+  try{
+    _mesasUnsub=onSnapshot(collection(db,MESAS_COL),{includeMetadataChanges:true},snap=>{
+      if(!snap.metadata.fromCache){ _mesasSrvTs=Date.now(); _mesasErr=null; }
+      const vistos=new Set();
+      snap.docs.forEach(d=>{
+        const m=d.data()||{};
+        const id=String(m.id||d.id); m.id=id; vistos.add(id);
+        if((+m._rev||0)>_mesaRev) _mesaRev=+m._rev||0;
+        M_live.set(id,m);
+        // Solo el dato ya confirmado por el servidor cierra lo pendiente; el
+        // eco local de nuestra propia escritura no prueba que haya llegado.
+        if(!(d.metadata&&d.metadata.hasPendingWrites)){
+          _mesaSent.set(id,_mesaHuella(m));
+          const rev=+m._rev||0;
+          const p=M_pending.get(id);
+          if(p&&rev>=(+p._rev||0)){ delete p._pendDesde; M_pending.delete(id); }
+          const c=M_conf.get(id);
+          if(c&&rev>=(+((c.m||{})._rev)||0)) M_conf.delete(id);
+        }
+      });
+      [...M_live.keys()].forEach(id=>{ if(!vistos.has(id)) M_live.delete(id); });
+      rebuildT();
+      if(!snap.metadata.fromCache&&snap.empty){ _mesasSembrar(); return; }
+      if(!T.length) return;            // todavia sin mesas: no mostrar el POS vacio
+      _mesasListas();
+    },e=>{
+      _mesasErr=(e&&(e.code||e.message))||'error';
+      if(String((e&&e.code)||'').includes('permission-denied')) _mesasFallback('el servidor rechazo la lectura de la coleccion');
+      else { online=false; showErr(); }
+      try{ syncRevisar(); }catch(e2){}
+    });
+  }catch(e){ _mesasFallback('no se pudo suscribir a la coleccion'); }
+}
+
+// Suscripcion anterior (respaldo): el documento unico madu/tables.
+function _subMesasDoc(){
+  _mesasUnsub=onSnapshot(doc(db,'madu','tables'),snap=>{
+    _mesasSrvTs=Date.now(); _mesasErr=null;
+    if(snap.exists()){
+      const arr=snap.data().v||[];
+      M_live.clear();
+      arr.forEach((m,i)=>{
+        const o=Object.assign({},m);
+        if(typeof o.orden!=='number') o.orden=i;
+        M_live.set(String(o.id),o);
+      });
+      rebuildT();
+    }
+    _mesasListas();
+  },e=>{ _mesasErr=(e&&(e.code||e.message))||'error'; online=false; showErr(); });
+}
+
+function mesasSuscribir(rerender){
+  if(typeof rerender==='function') _mesasRender=rerender;
+  if(MESAS_MODO==='documento') _subMesasDoc(); else _subMesasCol();
+}
 const sCL=()=>_write('clientes',CL);
 const sCG=()=>_write('consigna',CG);
 const sAU=()=>_write('autores',AU);
@@ -1918,7 +2216,7 @@ window.resincronizarCatalogo=async function(){
 };
 
 function subRT(){
-  let _loaded={};
+  _loaded={};
   // On startup, try to flush any pending backups
   setTimeout(_retryBackups, 3000);
   let _renderTimer=null;
@@ -1968,7 +2266,7 @@ function subRT(){
   // Nomina y gastos fijos: solo administracion (las reglas lo exigen). La
   // cuenta de caja recibe solo la lista de personal (id y nombre, sin sueldos)
   // para registrar anticipos.
-  const _maduDocs=MI_ROL==='admin'?['tables','clientes','consigna','autores','nomina','gastos_fijos']:['tables','clientes','consigna','autores','personal'];
+  const _maduDocs=MI_ROL==='admin'?['clientes','consigna','autores','nomina','gastos_fijos']:['clientes','consigna','autores','personal'];
   _maduDocs.forEach(k=>{
     onSnapshot(doc(db,'madu',k),snap=>{
       if(k==='personal'){
@@ -1977,7 +2275,6 @@ function subRT(){
         _loaded[k]=true; if(_appShown&&!_writing) debouncedRender(); return;
       }
       if(snap.exists()){
-        if(k==='tables')T=snap.data().v||[];
         if(k==='clientes')CL=snap.data().v||[];
         if(k==='consigna'){CG=snap.data().v||{consignantes:[],libros:[],liquidaciones:[]};injectConsignaProducts();}
         if(k==='autores'){AU=snap.data().v||{};AU.autores=AU.autores||[];AU.obras=AU.obras||[];AU.ventas=AU.ventas||[];AU.liquidaciones=AU.liquidaciones||[];AU.devoluciones=AU.devoluciones||[];injectAutorProducts();}
@@ -2006,6 +2303,8 @@ function subRT(){
     }
     if(_appShown&&!_writing) debouncedRender();
   },e=>{ online=false; _ventasErr=(e&&(e.code||e.message))||'error'; console.error('[sync] suscripcion de ventas:',e); showErr(); syncRevisar(); debouncedRender(); });
+  // Mesas: una mesa = un documento (29-nov-2026)
+  mesasSuscribir(debouncedRender);
   // Pantalla de cocina: lotes pendientes y listos recientes (no bloquea el POS)
   cocinaSuscribir(debouncedRender);
   // Fallback: show app after 4 seconds no matter what
@@ -2029,6 +2328,12 @@ function syncRevisar(){
     if(_ventasErr) motivo='La conexión con las ventas se cortó ('+_ventasErr+').';
     else if(!_ventasSrvTs && ahora-_syncT0>20000) motivo='Esta pantalla no ha recibido datos del servidor desde que se abrió.';
     else { const viejo=[...S_conf.values()].some(o=>ahora-o.t>20000); if(viejo) motivo='Lo que acabas de registrar se guardó en el servidor, pero esta pantalla no recibe la actualización.'; }
+    // 29-nov-2026: las mesas se vigilan igual que las ventas. Antes se borraban
+    // sin que nadie se enterara y el personal concluia que "el sistema se borra".
+    if(!motivo && _mesasErr) motivo='La conexi\u00f3n con las mesas se cort\u00f3 ('+_mesasErr+').';
+    if(!motivo && !_mesasSrvTs && ahora-_syncT0>20000) motivo='Esta pantalla no ha recibido las mesas del servidor desde que se abri\u00f3.';
+    if(!motivo){ const mp=[...M_pending.values()].some(m=>m&&m._pendDesde&&ahora-m._pendDesde>20000);
+      if(mp) motivo='Una comanda registrada en esta pantalla todav\u00eda no llega al servidor.'; }
     let b=document.getElementById('aviso-sync');
     if(!motivo){ if(b){ b.remove(); _ajustarAvisos(); } return; }
     if(b) return;
@@ -2644,7 +2949,8 @@ function attachPOS(){
       if(i.stockControl==='unidad'&&i.productId&&!i.apYaDescontado){ ajustarStock(i.productId,-i.qty); }
     });
     // If no items left, free the table
-    if(t.order.length===0){t.status='libre';t.openedAt=null;t.comandas=[];selT=null;}
+    if(t.order.length===0){t.status='libre';t.openedAt=null;t.comandas=[];selT=null;
+      t.cobradaEn=localISO(); t.cobradaVentaId=String(splitSale.id); t.cobradaPor=authUser();}
     splitMode=false; splitItems={}; cobConf=false; modoParcial=false; pagosParciales=[];
     // If items remain assigned to personas, re-enter persona mode to continue charging
     if(t.order.length>0 && t.order.some(i=>i.persona)){ personaMode=true; }
@@ -2698,7 +3004,7 @@ async function addItem(p,variant){
   if(ex){ex.qty++;}
   else{t.order.push({lid,productId:p.id,name:p.name,price:p.price,cost:(typeof p.cost==='number')?p.cost:null,proveedor:p.esAutorEC?('Autor EC: '+(p.subcategory||'')):p.esConsignado?('Consignación: '+(p.subcategory||'')):(p.author||null),editorial:p.esConsignado?'':(p.subcategory||null),isbn:p.code||null,category:p.category||'',qty:1,variant:variant||null,stockControl:p.stockControl||'sin_control',persona:persona});}
   t.status='ocupada';
-  if(!t.openedAt)t.openedAt=localISO();
+  mesaAbrir(t);
   render(); // instant UI feedback
   sT();     // async write, no await needed here
   if(nuevaLinea){ const av=precioAvisoDe(p); if(av)mostrarAvisoPrecio(p,av); }
@@ -3162,6 +3468,20 @@ async function confirmarCobro(){
   if(cobrando)return;
   if(!cajaPuedeCobrar())return null;
   const t=T.find(x=>x.id===selT);if(!t||t.order.length===0)return;
+  // 29-nov-2026: mesa ya cobrada cuyo pedido reaparecio por una
+  // desincronizacion. Antes no habia ninguna marca y el mismo consumo se
+  // cobraba dos veces (informe del 29-nov).
+  if(mesaYaCobrada(t)){
+    const vAnt=S.find(x=>String(x.id)===String(t.cobradaVentaId||''));
+    if(confirm('Esta mesa YA SE COBR\u00d3 el '+String(t.cobradaEn).replace('T',' ').slice(0,16)+
+        (t.cobradaPor?' en la caja de '+t.cobradaPor:'')+(vAnt?' por '+fmt(vAnt.total):'')+'.\n\n'+
+        'El pedido que ves reapareci\u00f3 por una desincronizaci\u00f3n: NO lo cobres otra vez.\n\n'+
+        '\u00bfLiberar la mesa ahora? (si de verdad es un consumo nuevo, responde Cancelar, '+
+        'vuelve a agregar los productos y la mesa se reabre sola)')){
+      await liberarMesaCobrada(t);
+    }
+    return null;
+  }
   const subtotal=t.order.reduce((a,i)=>a+i.price*i.qty,0);
   const descMonto=descuentoTipo==='porcentaje'?(subtotal*descuento/100):descuento;
   const total=Math.max(0,subtotal-descMonto);
@@ -3209,6 +3529,8 @@ async function confirmarCobro(){
     if(_pw) venta.pedidoWebId=_pw.id;
     // Clear table
     t.order=[];t.status='libre';t.comandas=[];t.openedAt=null;t.pedidoWeb=null;t.apartadoRef=null;
+    // Sello del cobro: si este pedido reaparece, el POS bloquea el segundo cobro
+    t.cobradaEn=localISO(); t.cobradaVentaId=String(venta.id); t.cobradaPor=authUser();
     cobConf=false;modoParcial=false;pagosParciales=[];splitMode=false;splitItems={};descuento=0;descuentoTipo='monto';descuentoMotivo='';descuentoAutor='';descuentoAutorAuth='';descuentoAutId='';
     selT=null;
     // Marcar ventas de libros consignados y actualizar saldo del consignante
@@ -5785,6 +6107,7 @@ async function apIniciar(total){
     await saveVenta(ab);
     items.forEach(i=>{ if(i.apYaDescontado) ajustarStock(i.productId,-(+i.qty||1)); });
     t.order=[];t.status='libre';t.comandas=[];t.openedAt=null;t.pedidoWeb=null;
+    t.cobradaEn=localISO(); t.cobradaVentaId=String(ap.id); t.cobradaPor=authUser();
     cobConf=false;modoParcial=false;pagosParciales=[];splitMode=false;splitItems={};
     descuento=0;descuentoTipo='monto';descuentoMotivo='';descuentoAutor='';descuentoAutorAuth='';descuentoAutId='';
     selT=null;
@@ -5848,7 +6171,7 @@ function apEntregar(apId){
   if(!t){ alert('No encontre esa mesa libre.'); return; }
   const abon=apAbonado(a.id);
   t.order=(a.items||[]).map(i=>Object.assign({},i));
-  t.status='ocupada'; t.openedAt=localISO(); t.pedidoWeb=null;
+  t.status='ocupada'; t.openedAt=localISO(); mesaAbrir(t); t.pedidoWeb=null;
   t.apartadoRef={id:String(a.id),cliente:apCliente(a).nombre||'',abonado:abon,openedAt:t.openedAt};
   sT();
   bitacora('apartado_a_mesa',{accion:'Cargo el apartado de '+(apCliente(a).nombre||'')+' a la mesa '+t.name+' para cobrarlo y facturarlo'});
@@ -7502,10 +7825,12 @@ async function ingRegistrar(){
 
 // ── MONITOR ──────────────────────────────────────────────────
 function rMonitor(){
-  // Auto-cleanup: clear openedAt for tables with no orders (phantom tables)
-  let _fixed=false;
-  T.forEach(t=>{ if(t.openedAt&&(!t.order||t.order.length===0)){t.openedAt=null;t.status='libre';t.comandas=[];_fixed=true;} });
-  if(_fixed){ sT(); }
+  // 29-nov-2026: esta funcion PINTA la pantalla y ya no escribe en la base.
+  // Antes limpiaba las mesas fantasma y guardaba el arreglo completo en cada
+  // redibujado: un equipo que se habia quedado atras borraba, con solo abrir el
+  // monitor, las comandas de los demas. La limpieza vive ahora en
+  // limpiarMesasFantasma(), que escribe una mesa a la vez y solo las que llevan
+  // mas de 20 minutos abiertas sin pedido.
 
   const ocp=T.filter(t=>t.status!=='libre');
   const lib=T.filter(t=>t.status==='libre');
@@ -7552,6 +7877,7 @@ function rMonitor(){
   </div>`;
 }
 function attachMonitor(){
+  limpiarMesasFantasma();
   // Auto-refresh every 30 seconds
   setTimeout(()=>{if(view==='monitor')render();},30000);
 }
@@ -12226,7 +12552,7 @@ async function pwCargar(id,mesaId){
       if(ex) ex.qty+=cant;
       else t.order.push({lid,productId:p.id,name:p.name,price:p.price,cost:(typeof p.cost==='number')?p.cost:null,proveedor:p.esAutorEC?('Autor EC: '+(p.subcategory||'')):p.esConsignado?('Consignación: '+(p.subcategory||'')):(p.author||null),editorial:p.esConsignado?'':(p.subcategory||null),isbn:p.code||null,category:p.category||'',qty:cant,variant:null,stockControl:p.stockControl||'sin_control',persona:null});
     });
-    t.status='ocupada'; t.openedAt=localISO();
+    t.status='ocupada'; t.openedAt=localISO(); mesaAbrir(t);
     t.pedidoWeb={id:String(id),ref:pd.ref||'',cliente:pd.cliente||'',openedAt:t.openedAt};
     sT();
     try{ bitacora('pedido_web',{accion:'Cargó el pedido web '+(pd.ref||id)+' de '+(pd.cliente||'cliente')+' a la mesa '+t.name+' ('+buenas.length+' de '+lin.length+' líneas)',pedidoId:String(id)}); }catch(e){}
@@ -14552,8 +14878,10 @@ async function init(){
     // Sembrar SOLO si el documento NO EXISTE. Un error de red/permisos lanza
     // excepcion y cae al catch sin sembrar: antes, un fallo transitorio
     // devolvia null y se sobreescribia el catalogo/mesas vivos (Falencia 1).
-    const et=await fbGetStrict('tables');
-    if(et===undefined)await fbSet('tables',INIT_TABLES);
+    // 29-nov-2026: las mesas ya no se siembran aqui. La coleccion "mesas" se
+    // crea desde su propia suscripcion (_mesasSembrar), que migra lo que haya
+    // en madu/tables y solo siembra cuando el SERVIDOR confirma que la
+    // coleccion esta vacia. madu/tables se conserva intacto como respaldo.
     const ec=await fbGetStrict('clientes');
     if(ec===undefined)await fbSet('clientes',[]);
   }catch(e){
