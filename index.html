@@ -33,6 +33,7 @@ CONFIGURACIÓN FIREBASE:
   --amb:#8a4f00;--abg:#fff3cd;--abrd:#ffd77a;
   --red:#8b1a1a;--rbg:#fde8e8;--rbrd:#f5a5a5;
   --blu:#1a3f8b;--bbg:#ddeeff;--bbrd:#93bfee;
+  --vio:#5b2a8b;--vbg:#ece0f8;--vbrd:#c8a8e8;
   --r:10px;--rs:7px;
 }
 body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;font-size:14px}
@@ -336,6 +337,82 @@ nav .ni{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stro
 .rev-caja{margin-top:12px;padding:10px 12px;border-radius:var(--rs);font-size:12.5px;line-height:1.6}.rev-caja.ok{background:var(--gbg);color:var(--text)}
 @media(max-width:700px){.sri-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.sri-c2{grid-column:1/-1;order:3}.sri-c4{grid-column:1/-1;order:4}.sri-c5{display:none}.sri-head{display:none}
   .sri-fi{border-left:none;padding:2px 6px}.sri-fbtn{margin-left:0;width:100%}.rev-tr{grid-template-columns:minmax(0,1fr) 44px 56px;}.rev-tr>div:nth-child(4){display:none}.rev-tr>div:nth-child(5){grid-column:1/-1}}
+
+.as-min{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.as-det-dias{font-size:9.5px;color:var(--text3);font-weight:400;font-variant-numeric:tabular-nums;white-space:normal;max-width:132px}
+.as-det-dias b{font-weight:700;color:var(--text2)}
+.as-det-dias span{color:var(--b2)}
+.as-tira{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 0}
+.as-chip{display:inline-flex;flex-direction:column;gap:0;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--rs);padding:5px 10px;font-size:11px;line-height:1.35;min-width:96px}
+.as-chip>span{color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.03em}
+.as-chip>b{font-size:14px;font-variant-numeric:tabular-nums}
+.as-chip>i{font-style:normal;font-size:10px;color:var(--text2);font-variant-numeric:tabular-nums}
+/* ── Asistencia · Horas del periodo (tabla maestra y línea de tiempo) ── */
+.as-tabla{width:100%;border-collapse:collapse;font-size:13px}
+.as-tabla th{font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:var(--text3);font-weight:700;
+  text-align:right;padding:8px 6px;border-bottom:1.5px solid var(--b2);white-space:nowrap;background:var(--bg3)}
+.as-tabla th.as-l{text-align:left}
+.as-tabla td{padding:9px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+.as-n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.as-cero{color:var(--text3)}
+.as-amb{color:var(--amb);font-weight:700}
+.as-red{color:var(--red);font-weight:700}
+.as-blu{color:var(--blu)}
+.as-vio{color:var(--vio,#5b2a8b)}
+.as-sep{border-left:2px solid var(--abrd)}
+tr.as-fila{cursor:pointer}
+tr.as-fila:hover,tr.as-fila.as-abierta{background:var(--acl)}
+tr.as-det>td{background:var(--bg);padding:0 6px 10px;border-bottom:2px solid var(--b2)}
+.as-mc{width:14px;height:21px;border-radius:3px;position:relative;border:1px solid transparent;cursor:help;flex:0 0 auto}
+.as-mc>span{position:absolute;inset:0;text-align:center;font-size:7.5px;color:rgba(0,0,0,.45);line-height:21px}
+.as-mc.as-ok{background:var(--gbg);border-color:var(--gbrd)}
+.as-mc.as-tar{background:var(--abg);border-color:var(--abrd)}
+.as-mc.as-tar2{background:#ffd77a;border-color:var(--amb)}
+.as-mc.as-def{background:#ffe9b0;border-color:var(--abrd)}
+.as-mc.as-sup{background:var(--bbg);border-color:var(--bbrd)}
+.as-mc.as-fer{background:#ece0f8;border-color:#c8a8e8}
+.as-mc.as-fal{background:var(--rbg);border-color:var(--rbrd)}
+.as-mc.as-vac{background:var(--bbg);border-color:var(--bbrd)}
+.as-mc.as-ss{background:repeating-linear-gradient(45deg,#e4e0d6,#e4e0d6 3px,#cfc9bc 3px,#cfc9bc 6px);border-color:var(--b2)}
+.as-mc.as-desc{background:var(--bg2);border:1px dashed var(--border)}
+.as-dia{display:grid;grid-template-columns:76px 1fr 250px;gap:10px;align-items:center;padding:3px 0;font-size:12px}
+.as-dia:hover{background:var(--acl);border-radius:4px}
+.as-dlab{font-weight:600;font-variant-numeric:tabular-nums}
+.as-dlab small{display:block;font-weight:400;color:var(--text3);font-size:10px}
+.as-pista{position:relative;height:24px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.as-hor{position:absolute;top:0;bottom:0;background:var(--bg2);border-left:1px solid var(--b2);border-right:1px solid var(--b2)}
+.as-blq{position:absolute;top:5px;height:14px;border-radius:3px}
+.as-blq.as-ord{background:var(--grn)}
+.as-blq.as-sup{background:var(--blu)}
+.as-blq.as-sup100{background:#0d2559}
+.as-blq.as-ext{background:#5b2a8b}
+.as-blq.as-alm{background:repeating-linear-gradient(45deg,#cfc9bc,#cfc9bc 3px,#eae6dd 3px,#eae6dd 6px);top:8px;height:8px}
+.as-blq.as-tarde{background:repeating-linear-gradient(45deg,#c23b3b,#c23b3b 3px,#fde8e8 3px,#fde8e8 6px);border:1px solid var(--red)}
+.as-blq.as-ss{background:repeating-linear-gradient(45deg,#e4e0d6,#e4e0d6 3px,#cfc9bc 3px,#cfc9bc 6px)}
+.as-ocho{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--acc2)}
+.as-dnum{font-size:11px;color:var(--text2);text-align:right;font-variant-numeric:tabular-nums}
+.as-ejes{display:grid;grid-template-columns:76px 1fr 250px;gap:10px;font-size:9.5px;color:var(--text3);margin-bottom:2px}
+.as-ejes .as-e{position:relative;height:12px}
+.as-ejes .as-e span{position:absolute;transform:translateX(-50%)}
+.as-nota{font-size:10.5px;color:var(--text2);margin:1px 0 5px 86px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.as-marcas{margin:0 0 6px 86px;font-size:11px}
+.as-marcas>summary{cursor:pointer;color:var(--text3);font-size:10.5px}
+.as-aviso{font-size:11.5px;background:var(--abg);color:var(--amb);border:1px solid var(--abrd);
+  border-radius:var(--rs);padding:7px 10px;margin:9px 0 0;line-height:1.5}
+.as-aviso.as-ok{background:var(--gbg);color:var(--grn);border-color:var(--gbrd)}
+.as-sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 2px 0 5px}
+.as-sw.as-ord{background:var(--grn)}
+.as-sw.as-sup{background:var(--blu)}
+.as-sw.as-ext{background:#5b2a8b}
+.as-sw.as-tarde{background:repeating-linear-gradient(45deg,#c23b3b,#c23b3b 2px,#fde8e8 2px,#fde8e8 4px)}
+.as-sw.as-alm{background:repeating-linear-gradient(45deg,#cfc9bc,#cfc9bc 2px,#eae6dd 2px,#eae6dd 4px)}
+@media(max-width:820px){
+  .as-tabla .as-opt{display:none}
+  .as-dia,.as-ejes{grid-template-columns:62px 1fr}
+  .as-dnum{grid-column:2;text-align:left}
+  .as-nota,.as-marcas{margin-left:72px}
+}
 </style>
 </head>
 <body>
@@ -789,7 +866,7 @@ let MI_NOMBRE='';
 let _diaSesion='';
 let CL=[]; // clientes frecuentes
 let CG={consignantes:[],libros:[],liquidaciones:[]}; // consignación
-let NOM={empleados:[],anticipos:[],pagos:[],horas:[],diasPagados:[]}; // nómina: sueldo fijo o por horas (horas aprobadas en Asistencia) + anticipos
+let NOM={empleados:[],anticipos:[],pagos:[],horas:[],diasPagados:[],vacaciones:[]}; // nómina: sueldo fijo o por horas (horas aprobadas en Asistencia) + anticipos
 let GF=[]; // gastos fijos recurrentes (definiciones)
 let csearch=''; // buscador de la consulta de consignación (fuente: Segunda Vida)
 // Autores ecuatorianos: obras y productos dejados en consignación por su autor
@@ -2271,14 +2348,14 @@ function subRT(){
     onSnapshot(doc(db,'madu',k),snap=>{
       if(k==='personal'){
         const lista=snap.exists()?(snap.data().v||[]):[];
-        NOM={empleados:lista,anticipos:[],pagos:[]};
+        NOM={empleados:lista,anticipos:[],pagos:[],horas:[],diasPagados:[],vacaciones:[]};
         _loaded[k]=true; if(_appShown&&!_writing) debouncedRender(); return;
       }
       if(snap.exists()){
         if(k==='clientes')CL=snap.data().v||[];
         if(k==='consigna'){CG=snap.data().v||{consignantes:[],libros:[],liquidaciones:[]};injectConsignaProducts();}
         if(k==='autores'){AU=snap.data().v||{};AU.autores=AU.autores||[];AU.obras=AU.obras||[];AU.ventas=AU.ventas||[];AU.liquidaciones=AU.liquidaciones||[];AU.devoluciones=AU.devoluciones||[];injectAutorProducts();}
-        if(k==='nomina'){const d=snap.data().v||{};NOM={empleados:d.empleados||[],anticipos:d.anticipos||[],pagos:d.pagos||[],horas:d.horas||[],diasPagados:d.diasPagados||[]};_publicarPersonal();}
+        if(k==='nomina'){const d=snap.data().v||{};NOM={empleados:d.empleados||[],anticipos:d.anticipos||[],pagos:d.pagos||[],horas:d.horas||[],diasPagados:d.diasPagados||[],vacaciones:d.vacaciones||[]};_publicarPersonal();}
         if(k==='gastos_fijos'){GF=snap.data().v||[];}
       }
       _loaded[k]=true;
@@ -9418,6 +9495,8 @@ let nomMes=today().slice(0,7);    // mes a pagar (YYYY-MM)
 // Periodo sugerido segun el dia de hoy: hasta el 15 -> quincena.
 let nomQ=(+today().slice(8,10)<=15)?'Q1':'Q2';
 let pagoEmpId=null;               // empleado con formulario de pago abierto
+let vacEmpId=null;                // empleado con formulario de vacaciones abierto
+let vacForm={desde:'',hasta:'',tipo:'bloque',nota:''};
 
 const empById=id=>NOM.empleados.find(e=>e.id===id);
 const r2=n=>Math.round((+n||0)*100)/100;
@@ -9462,6 +9541,132 @@ const diasPagPeriodo=(e,q)=>{const {desde,hasta}=asistRango(nomMes,q);return (NO
 const montoDiasPag=(e,q)=>r2(diasPagPeriodo(e,q).reduce((s,x)=>s+(+x.monto||0),0));
 const mitadDecimo=(e,q)=>e.decimo===false?0:(esPorHoras(e)?r2((montoHoras(e,q)+montoDiasPag(e,q))/12):r2(mitadDe(decimoMes(e),q)+montoDiasPag(e,q)/12));
 const brutoPeriodo=(e,q)=>r2(mitadSueldo(e,q)+montoDiasPag(e,q)+mitadDecimo(e,q));
+
+// ══════════════════════════════════════════════════════════════
+//  VACACIONES  (NOM.vacaciones)
+//  periodo: {id, empId, desde, hasta, dias, tipo:'bloque'|'fraccion'|'imputada',
+//            valor, solicitud, nota, diaFalta?, fecha, resp, respAuth}
+//
+//  La unidad es el DÍA CALENDARIO, no el día laborable: el derecho es un
+//  período ininterrumpido de 15 días de descanso que INCLUYE los días no
+//  laborables. Por eso un período consume todos los días calendario que
+//  abarca, de la primera a la última fecha.
+//
+//  No se guarda un saldo: se guardan los períodos y el saldo se deriva. Si se
+//  corrige una fecha de ingreso, el saldo se corrige solo y queda auditable.
+// ══════════════════════════════════════════════════════════════
+const VAC_BASE=15;            // días calendario por año de servicio
+const VAC_EXTRA_TOPE=15;      // tope de días adicionales por antigüedad
+const VAC_ANIOS_ACUM=3;       // se pueden acumular hasta 3 años
+const diaMs=86400000;
+const vacFecha=d=>new Date(String(d)+'T12:00:00');
+const vacDias=(desde,hasta)=>Math.round((vacFecha(hasta)-vacFecha(desde))/diaMs)+1;
+const vacSuma=(d,n)=>{const x=vacFecha(d);x.setDate(x.getDate()+n);return localISO(x).slice(0,10);};
+
+// Años de servicio cumplidos y avance dentro del año en curso.
+function vacServicio(ingreso,hasta){
+  if(!ingreso) return {anios:0,fracDias:0,fracTotal:365,aniversario:null,proximo:null};
+  const a=vacFecha(ingreso), b=vacFecha(hasta);
+  if(!(b>a)) return {anios:0,fracDias:0,fracTotal:365,aniversario:ingreso,proximo:null};
+  let n=b.getFullYear()-a.getFullYear();
+  const aniv=new Date(a); aniv.setFullYear(a.getFullYear()+n);
+  if(aniv>b){n--;aniv.setFullYear(aniv.getFullYear()-1);}
+  const sig=new Date(aniv); sig.setFullYear(aniv.getFullYear()+1);
+  return {anios:n,fracDias:Math.round((b-aniv)/diaMs),fracTotal:Math.round((sig-aniv)/diaMs),
+          aniversario:localISO(aniv).slice(0,10),proximo:localISO(sig).slice(0,10)};
+}
+// Días adicionales por antigüedad: desde el 6º año, uno por año excedente.
+const vacExtra=k=>Math.max(0,Math.min(VAC_EXTRA_TOPE,k-5));
+const vacBase=e=>{const v=+(e&&e.diasVacacion);return Number.isFinite(v)&&v>0?v:VAC_BASE;};
+const vacDerechoAnio=(e,k)=>vacBase(e)+vacExtra(k);
+// Derecho vigente: el del año de servicio en curso.
+const vacDerechoVigente=(e,hasta)=>vacDerechoAnio(e,vacServicio(e.ingreso,hasta||today()).anios+1);
+// Devengado: años cumplidos completos + la parte proporcional del año en curso.
+function vacDevengado(e,hasta){
+  if(!e||!e.ingreso) return 0;
+  const s=vacServicio(e.ingreso,hasta||today());
+  let t=0;
+  for(let k=1;k<=s.anios;k++) t+=vacDerechoAnio(e,k);
+  if(s.fracTotal>0) t+=vacDerechoAnio(e,s.anios+1)*(s.fracDias/s.fracTotal);
+  return r2(t);
+}
+const vacDe=empId=>(NOM.vacaciones||[]).filter(v=>v.empId===empId)
+  .sort((a,b)=>(a.desde||'').localeCompare(b.desde||''));
+const vacGozado=empId=>r2(vacDe(empId).filter(v=>v.hasta<=today()).reduce((s,v)=>s+(+v.dias||0),0));
+const vacComprometido=empId=>r2(vacDe(empId).filter(v=>v.hasta>today()).reduce((s,v)=>s+(+v.dias||0),0));
+function vacSaldo(e){
+  const dev=vacDevengado(e), go=vacGozado(e.id), co=vacComprometido(e.id);
+  return {devengado:dev,gozado:go,comprometido:co,saldo:r2(dev-go-co)};
+}
+// Art. 75: acumular más de 3 años obliga a gozarlas en el cuarto.
+const vacAcumuladaDemas=e=>vacSaldo(e).saldo>VAC_ANIOS_ACUM*vacDerechoVigente(e)+0.005;
+
+// Jornadas de trabajo y descansos que abarca un período, según el horario
+// cargado en Asistencia. Sirve para avisar si el período NO cubre semanas
+// completas: ahí el trabajador conserva sus descansos y el saldo rinde más.
+function vacCobertura(empId,desde,hasta){
+  const per=Object.entries(ASIST.per||{}).find(([,p])=>p.empId===empId);
+  const hor=per?(per[1].horario||{}):null;
+  const total=vacDias(desde,hasta);
+  if(!hor||!Object.keys(hor).length) return {total,labor:null,descanso:null,completas:null};
+  let labor=0;
+  for(let i=0;i<total;i++){
+    const d=vacFecha(vacSuma(desde,i));
+    if(hor[String(d.getDay())]) labor++;
+  }
+  const porSemana=Object.keys(hor).length;
+  // Cubre semanas completas si el período es múltiplo de 7 días calendario.
+  return {total,labor,descanso:total-labor,completas:total%7===0,porSemana};
+}
+function vacValorSugerido(e){
+  // Art. 71: la veinticuatroava parte de lo percibido en el año. Se toma lo
+  // pagado en los últimos 12 meses por sueldo/horas y bonos; los décimos no
+  // entran en la base. El valor queda editable para ajustarlo con el contador.
+  const desde=vacSuma(today(),-365);
+  const pg=(NOM.pagos||[]).filter(p=>p.empId===e.id&&(p.fecha||'').slice(0,10)>=desde);
+  const base=r2(pg.reduce((s,p)=>s+(+p.mitadSueldo||0)+(+p.bono||0)+(+p.montoDiasPag||0),0));
+  return {base,pagos:pg.length,valor:r2(base/24),desde};
+}
+const VAC_TIPO={bloque:'Bloque de 15 días',fraccion:'Fracción',imputada:'Falta imputada'};
+
+// ── Control de horas aprobado en Asistencia ──────────────────
+// Devuelve lo que la Nómina necesita precargar en el rol: el extra de
+// suplementarias/extraordinarias y el descuento por tiempo no laborado, ya
+// calculados y firmados en Asistencia → Horas del periodo.
+// En el personal POR HORAS el extra ya está dentro del monto aprobado, así que
+// aquí solo viaja el descuento (que para ellos es 0: ese tiempo no se paga).
+const f2n=n=>(Math.round((+n||0)*100)/100).toFixed(2);
+function ctrlHoras(e,q){
+  const h=horasAprob(e,q);
+  const vacio={aprobado:false,extra:0,descuento:0,descuentoFaltas:0,descuentoTotal:0,faltaFactor:1,nFaltas:0,
+    minAtraso:0,minNoLab:0,faltas:[],anticipadas:0,minTolerados:0,valorFaltas:0,min:null,fecha:'',resp:''};
+  if(!h) return vacio;
+  const porHora=esPorHoras(e);
+  return {aprobado:true,
+    extra:porHora?0:r2(+h.extraFijo||0),
+    descuento:porHora?0:r2(+h.descuento||0),
+    descuentoFaltas:porHora?0:r2(+h.valorFaltas||0),
+    descuentoTotal:porHora?0:r2((+h.descuento||0)+(+h.valorFaltas||0)),
+    faltaFactor:h.faltaFactor!=null?+h.faltaFactor:1, nFaltas:h.nFaltas!=null?+h.nFaltas:(h.faltas||[]).length,
+    minAtraso:+h.minAtraso||0, minNoLab:+h.minNoLab||0,
+    faltas:h.faltas||[], anticipadas:+h.anticipadas||0, minTolerados:+h.minTolerados||0,
+    valorFaltas:r2(+h.valorFaltas||0), min:h.min||null, fecha:h.fecha||'', resp:h.resp||''};
+}
+// Bloque de puntualidad del rol: aparece SIEMPRE que haya control aprobado,
+// aunque el descuento salga en cero, para que quede a la vista que hubo atrasos.
+function rCtrlPuntualidad(c,e){
+  if(!c.aprobado) return `<div style="font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:6px 10px;margin-bottom:10px;color:var(--text2)">
+    Sin control de horas aprobado. Apruébelo en <b>Asistencia → Horas del periodo</b> para que el extra y el descuento lleguen calculados.</div>`;
+  const p=[];
+  p.push('Atrasos <b>'+c.minAtraso+' min</b>');
+  p.push('no laborado <b>'+c.minNoLab+' min</b>'+(c.descuento?' → <b>'+fmt(c.descuento)+'</b>':''));
+  if(c.descuentoFaltas>0) p.push('<span style="color:var(--red)">'+c.nFaltas+' falta(s) × '+c.faltaFactor+' jornada(s) → <b>'+fmt(c.descuentoFaltas)+'</b></span>');
+  if(c.anticipadas) p.push('salió antes <b>'+c.anticipadas+' día(s)</b>');
+  if((c.faltas||[]).length&&!c.descuentoFaltas) p.push('<span style="color:var(--red)">faltas <b>'+c.faltas.length+'</b> ('+c.faltas.map(d=>String(d).slice(8)).join(', ')+')</span>');
+  const hay=c.minAtraso>0||c.minNoLab>0||(c.faltas||[]).length>0;
+  return `<div style="font-size:11.5px;background:${hay?'var(--abg)':'var(--gbg)'};border:1px solid ${hay?'var(--abrd)':'var(--gbrd)'};border-radius:var(--rs);padding:6px 10px;margin-bottom:10px;color:var(--text2)">
+    Esta quincena: ${p.join(' · ')}</div>`;
+}
 
 // Reparte los vales pendientes contra el monto disponible, del más
 // antiguo al más nuevo. Lo que no alcanza queda pendiente para el
@@ -9567,7 +9772,9 @@ function rNomina(){
   if(MI_ROL!=='admin') return rNominaCaja();
   const emps=[...NOM.empleados].sort((a,b)=>a.nombre.localeCompare(b.nombre));
   const activos=emps.filter(e=>e.activo!==false);
-  const tabs=[['empleados','Empleados'],['anticipos','Anticipos / Vales'],['pagar','Pagar nómina'],['historial','Historial ('+NOM.pagos.length+')']];
+  const alertaVac=activos.filter(e=>vacAcumuladaDemas(e)).length;
+  const tabs=[['empleados','Empleados'],['anticipos','Anticipos / Vales'],['pagar','Pagar nómina'],
+    ['vacaciones','Vacaciones'+(alertaVac?' ('+alertaVac+')':'')],['historial','Historial ('+NOM.pagos.length+')']];
   let body='';
 
   // ── TAB EMPLEADOS ──────────────────────────────────────────
@@ -9583,6 +9790,8 @@ function rNomina(){
         <div class="fg"><label>Sueldo mensual ($)</label><input id="e-sueldo" type="number" step="0.01" value="${e.sueldo||''}" placeholder="0.00"></div>
         <div class="fg"><label>Tarifa por hora ($)</label><input id="e-tarifa" type="number" step="0.01" value="${e.tarifaHora||''}" placeholder="0.00"></div>
         <div class="fg"><label>Fecha de ingreso</label><input id="e-ingreso" type="date" value="${e.ingreso||today()}"></div>
+        <div class="fg"><label>Días de vacación al año</label><input id="e-vac" type="number" min="0" max="60" step="1" value="${e.diasVacacion!=null?e.diasVacacion:15}">
+          <div style="font-size:10.5px;color:var(--text3);margin-top:3px">Días calendario. 15 es lo general; 20 para menores de 16 y 18 entre 16 y 18 años.</div></div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px"><input type="checkbox" id="e-decimo" ${e.decimo!==false?'checked':''}> Décimo tercero mensualizado (sueldo ÷ 12)</label>
       <div style="font-size:11px;color:var(--text3);background:var(--bg3);border-radius:var(--rs);padding:8px 10px;margin-bottom:12px" id="e-desglose">
@@ -9651,10 +9860,15 @@ function rNomina(){
     const filas=activos.map(e=>{
       const yaPago=pagoDePeriodo(e.id,nomMes,nomQ);
       const bruto=brutoPeriodo(e,nomQ);
-      const rep=repartirAnticipos(e.id,bruto);      // vista previa
+      // Control de horas aprobado en Asistencia: trae el extra y el descuento ya
+      // calculados, para no teclearlos a mano. El sueldo fijo los lleva aparte;
+      // en el personal por horas el extra ya va dentro del monto aprobado.
+      const ctrl=ctrlHoras(e,nomQ), bonoDef=ctrl.extra, otrosDef=ctrl.descuentoTotal;
+      const disponible=Math.max(0,r2(bruto+bonoDef-otrosDef));
+      const rep=repartirAnticipos(e.id,disponible); // vista previa
       const pendTot=antPendTotal(e.id);
       const quedaDespues=r2(pendTot-rep.total);     // vales que pasan al siguiente pago
-      const neto=r2(bruto-rep.total);
+      const neto=r2(disponible-rep.total);
       let extra='';
       if(pagoEmpId===e.id&&!yaPago){
         extra=`<div class="card" style="margin:6px 0 10px;background:var(--bg3)">
@@ -9665,12 +9879,16 @@ function rNomina(){
             ${e.decimo!==false?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>Mitad del décimo tercero <span style="color:var(--text3);font-size:10px">(${fmt(e.sueldo||0)} ÷ 12 ÷ 2)</span></span><span>${fmt(mitadDecimo(e,nomQ))}</span></div>`:''}`}
             ${diasPagPeriodo(e,nomQ).map(x=>`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Día trabajado ${x.dia.slice(8)}-${x.dia.slice(5,7)} pagado aparte <span style="color:var(--text3);font-size:10px">(${esc(x.nota||'feriado')} · ya entra en el décimo)</span></span><span>${fmt(x.monto)}</span></div>`).join('')}
             <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);font-weight:700"><span>Bruto del periodo</span><span>${fmt(bruto)}</span></div>
+            ${bonoDef>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Suplementarias y extraordinarias <span style="color:var(--text3);font-size:10px">(aprobadas en Asistencia)</span></span><span style="color:var(--grn)">+${fmt(bonoDef)}</span></div>`:''}
+            ${ctrl.descuento>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Tiempo no laborado <span style="color:var(--text3);font-size:10px">(${ctrl.minNoLab} min, aprobados en Asistencia)</span></span><span style="color:var(--red)">−${fmt(ctrl.descuento)}</span></div>`:''}
+            ${ctrl.descuentoFaltas>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− ${ctrl.nFaltas} falta(s) injustificada(s) <span style="color:var(--text3);font-size:10px">(${ctrl.faltaFactor} jornada(s) cada una · ${ctrl.faltas.map(d=>String(d).slice(8)).join(', ')})</span></span><span style="color:var(--red)">−${fmt(ctrl.descuentoFaltas)}</span></div>`:''}
             ${rep.total>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Vales / anticipos</span><span style="color:var(--red)">−${fmt(rep.total)}</span></div>`:''}
             ${quedaDespues>0.005?`<div style="font-size:10px;color:var(--red);padding:3px 0">Quedan ${fmt(quedaDespues)} en vales para el siguiente pago (no se descuenta más de lo que alcanza).</div>`:''}
           </div>
+          ${rCtrlPuntualidad(ctrl,e)}
           <div class="fgrid">
-            <div class="fg"><label>Bono / extra ($)</label><input id="p-bono" type="number" step="0.01" placeholder="0.00"></div>
-            <div class="fg"><label>Otros descuentos ($)</label><input id="p-otros" type="number" step="0.01" placeholder="0.00"></div>
+            <div class="fg"><label>Bono / extra ($)${bonoDef>0?' <span style="color:var(--grn);font-weight:400">· precargado</span>':''}</label><input id="p-bono" type="number" step="0.01" placeholder="0.00" value="${bonoDef>0?f2n(bonoDef):''}"></div>
+            <div class="fg"><label>Otros descuentos ($)${otrosDef>0?' <span style="color:var(--red);font-weight:400">· precargado</span>':''}</label><input id="p-otros" type="number" step="0.01" placeholder="0.00" value="${otrosDef>0?f2n(otrosDef):''}"></div>
             <div class="fg"><label>Método</label><select id="p-metodo">${PAY.map(m=>`<option>${m}</option>`).join('')}</select></div>
             <div class="fg"><label>Nota</label><input id="p-nota" placeholder="Opcional"></div>
           </div>
@@ -9683,13 +9901,15 @@ function rNomina(){
       return `<div class="mrow" style="margin-bottom:5px">
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:13px">${esc(e.nombre)}</div>
-          <div style="font-size:11px;color:var(--text3)">${esPorHoras(e)&&!horasAprob(e,nomQ)?'<span style="color:var(--amb)">Por horas: falta aprobar las horas de este periodo en Asistencia</span>':`${fmt(mitadSueldo(e,nomQ))} ${esPorHoras(e)?'horas':'sueldo'}${montoDiasPag(e,nomQ)>0?` + ${fmt(montoDiasPag(e,nomQ))} día(s) pagado(s) aparte`:''}${e.decimo!==false?` + ${fmt(mitadDecimo(e,nomQ))} décimo`:''}${rep.total>0?` · −${fmt(rep.total)} vales`:''} · Neto <b style="color:var(--text)">${fmt(neto)}</b>`}</div>
+          <div style="font-size:11px;color:var(--text3)">${esPorHoras(e)&&!horasAprob(e,nomQ)?'<span style="color:var(--amb)">Por horas: falta aprobar las horas de este periodo en Asistencia</span>':`${fmt(mitadSueldo(e,nomQ))} ${esPorHoras(e)?'horas':'sueldo'}${montoDiasPag(e,nomQ)>0?` + ${fmt(montoDiasPag(e,nomQ))} día(s) pagado(s) aparte`:''}${e.decimo!==false?` + ${fmt(mitadDecimo(e,nomQ))} décimo`:''}${bonoDef>0?` + ${fmt(bonoDef)} extra`:''}${ctrl.descuento>0?` · <span style="color:var(--amb)">−${fmt(ctrl.descuento)} no laborado (${ctrl.minNoLab} min)</span>`:''}${ctrl.descuentoFaltas>0?` · <span style="color:var(--red)">−${fmt(ctrl.descuentoFaltas)} ${ctrl.nFaltas} falta(s)</span>`:''}${rep.total>0?` · −${fmt(rep.total)} vales`:''} · Neto <b style="color:var(--text)">${fmt(neto)}</b>`}</div>
         </div>
         ${!yaPago&&esPorHoras(e)&&!horasAprob(e,nomQ)?`<button class="btn btn-g btn-sm" data-nomasist="1" style="flex-shrink:0">Aprobar horas →</button>`:yaPago?`<span class="badge" style="background:var(--gbg);color:var(--grn);font-size:10px;flex-shrink:0">✓ Pagado</span>`:`<button class="btn btn-acc btn-sm" data-ppay="${e.id}" style="flex-shrink:0">Pagar</button>`}
       </div>${extra}`;
     }).join('');
     const porPagar=activos.filter(e=>!pagoDePeriodo(e.id,nomMes,nomQ));
-    const totalNeto=r2(porPagar.reduce((s,e)=>s+r2(brutoPeriodo(e,nomQ)-repartirAnticipos(e.id,brutoPeriodo(e,nomQ)).total),0));
+    const totalNeto=r2(porPagar.reduce((s,e)=>{const c=ctrlHoras(e,nomQ);
+      const d=Math.max(0,r2(brutoPeriodo(e,nomQ)+c.extra-c.descuento));
+      return s+r2(d-repartirAnticipos(e.id,d).total);},0));
     const otroQ=nomQ==='Q1'?'Q2':'Q1';
     const faltaOtro=activos.filter(e=>!pagoDePeriodo(e.id,nomMes,otroQ)).length;
     body=`
@@ -9708,6 +9928,66 @@ function rNomina(){
     `;
   }
 
+  else if(nomTab==='vacaciones'){
+    const hoy=today();
+    const fil=activos.map(e=>{
+      const s0=vacServicio(e.ingreso,hoy), b=vacSaldo(e), der=vacDerechoVigente(e,hoy);
+      const exceso=vacAcumuladaDemas(e), lista=vacDe(e.id);
+      const abierto=vacEmpId===e.id;
+      const cob=abierto&&vacForm.desde&&vacForm.hasta&&vacForm.hasta>=vacForm.desde?vacCobertura(e.id,vacForm.desde,vacForm.hasta):null;
+      const val=abierto?vacValorSugerido(e):null;
+      const form=abierto?`<div class="card" style="margin:6px 0 10px;background:var(--bg3)">
+        <div style="font-weight:700;font-size:12px;margin-bottom:8px">Registrar período de vacaciones · ${esc(e.nombre)}</div>
+        <div class="fgrid">
+          <div class="fg"><label>Desde</label><input id="v-desde" type="date" value="${esc(vacForm.desde||'')}"></div>
+          <div class="fg"><label>Hasta</label><input id="v-hasta" type="date" value="${esc(vacForm.hasta||'')}"></div>
+          <div class="fg"><label>Forma</label><select id="v-tipo">
+            <option value="bloque" ${vacForm.tipo==='bloque'?'selected':''}>Bloque continuo</option>
+            <option value="fraccion" ${vacForm.tipo==='fraccion'?'selected':''}>Fracción acordada</option></select></div>
+          <div class="fg"><label>Valor pagado ($)</label><input id="v-valor" type="number" step="0.01" value="${val?f2n(val.valor):''}">
+            <div style="font-size:10px;color:var(--text3);margin-top:3px">Sugerido: ${val?fmt(val.valor):'—'} = ${val?fmt(val.base):'—'} ÷ 24${val&&val.pagos?' ('+val.pagos+' pago(s) de los últimos 12 meses, sin décimos)':''}</div></div>
+          <div class="fg" style="grid-column:1/-1"><label>Nota</label><input id="v-nota" maxlength="160" placeholder="Opcional" value="${esc(vacForm.nota||'')}"></div>
+        </div>
+        ${cob?(()=>{const avisa=vacForm.tipo==='fraccion'&&cob.completas===false, pasa=b.saldo-cob.total<-0.005;
+          return `<div style="font-size:11.5px;background:${avisa||pasa?'var(--abg)':'var(--bg2)'};border:1px solid ${avisa||pasa?'var(--abrd)':'var(--border)'};border-radius:var(--rs);padding:7px 10px;margin-bottom:9px">
+          <b>${cob.total} día(s) calendario</b> se descuentan del saldo${cob.labor!=null?` · cubre ${cob.labor} jornada(s) de trabajo y ${cob.descanso} día(s) de descanso`:''}
+          ${avisa?'<br><b>La fracción no cubre semanas completas.</b> El trabajador conserva sus descansos, así que el saldo le rinde más que el bloque continuo. Concédala solo si lo acordaron así.':''}
+          ${pasa?'<br><b style="color:var(--red)">Excede el saldo disponible en '+r2(cob.total-b.saldo)+' día(s).</b>':''}</div>`;})():''}
+        <div style="display:flex;gap:7px"><button class="btn btn-g btn-sm" id="v-cancel">Cancelar</button>
+          <button class="btn btn-acc" id="v-ok">Registrar período</button></div></div>`:'';
+      const hist=lista.length?`<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:5px">
+        ${lista.map(v=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:11px;padding:3px 0">
+          <span><b>${v.desde} → ${v.hasta}</b> · ${v.dias} día(s) · ${esc(VAC_TIPO[v.tipo]||v.tipo)}${v.hasta>hoy?' <span class="badge" style="background:var(--bbg);color:var(--blu);font-size:9px">próximo</span>':''}
+            ${v.valor?' · '+fmt(v.valor):''}${v.nota?' · '+esc(v.nota):''}${v.solicitud?' · <span style="color:var(--text3)">a pedido: «'+esc(v.solicitud)+'»</span>':''}
+            <span style="color:var(--text3)"> · ${esc(v.resp||'')}</span></span>
+          <a href="#" data-vdel="${esc(v.id)}" style="color:var(--red);font-size:10px;flex-shrink:0">Quitar</a></div>`).join('')}</div>`:'';
+      return `<div class="card" style="margin-bottom:8px">
+        <div class="rb" style="align-items:flex-start;flex-wrap:wrap;gap:8px">
+          <div style="min-width:200px">
+            <b style="font-size:13px">${esc(e.nombre)}</b>
+            <div style="font-size:11px;color:var(--text3)">Ingreso ${e.ingreso?esc(e.ingreso):'<span style="color:var(--amb)">sin registrar</span>'}
+              ${e.ingreso?' · '+s0.anios+' año(s) '+Math.floor(s0.fracDias/30)+' mes(es) cumplidos · va por su '+(s0.anios+1)+'.º año, que devenga '+der+' día(s)'+(vacExtra(s0.anios+1)?' ('+vacBase(e)+' + '+vacExtra(s0.anios+1)+' por antigüedad)':''):''}</div>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+            <div class="as-chip"><span>Devengado</span><b>${b.devengado}</b></div>
+            <div class="as-chip"><span>Gozado</span><b>${b.gozado}</b></div>
+            ${b.comprometido?`<div class="as-chip"><span>Próximas</span><b style="color:var(--blu)">${b.comprometido}</b></div>`:''}
+            <div class="as-chip"><span>Saldo</span><b style="color:${b.saldo<0?'var(--red)':exceso?'var(--amb)':'var(--grn)'}">${b.saldo}</b><i>días calendario</i></div>
+            ${!e.ingreso?'':`<button class="btn btn-acc btn-sm" data-vnew="${esc(e.id)}">+ Período</button>`}
+          </div></div>
+        ${!e.ingreso?'<div class="as-aviso">Sin fecha de ingreso no se puede calcular el derecho. Cárguela en <b>Empleados</b>.</div>':''}
+        ${exceso?`<div class="as-aviso">Acumula más de ${VAC_ANIOS_ACUM} años de vacaciones (saldo ${b.saldo} sobre un derecho de ${der} al año). Debe gozarlas en el cuarto año.</div>`:''}
+        ${s0.proximo&&e.ingreso?`<div style="font-size:10.5px;color:var(--text3);margin-top:5px">Próximo aniversario: ${esc(s0.proximo)} · ahí completa los ${der} día(s) de este año y empieza a devengar ${vacDerechoAnio(e,s0.anios+2)} del siguiente.</div>`:''}
+        ${form}${hist}</div>`;
+    }).join('');
+    body=`<div class="stitle">🌴 Vacaciones</div>
+      <div style="font-size:11.5px;color:var(--text3);margin-bottom:12px;line-height:1.5">
+        El saldo está en <b>días calendario</b>: el derecho es un período ininterrumpido que incluye los días no laborables,
+        así que un período consume todas las fechas que abarca, de la primera a la última.
+        No se guarda un saldo, se guardan los períodos y el saldo se calcula: si corrige una fecha de ingreso, el saldo se corrige solo.
+      </div>
+      ${activos.length?fil:'<div class="card" style="text-align:center;color:var(--text3);padding:24px">Agrega empleados activos.</div>'}`;
+  }
   // ── TAB HISTORIAL ──────────────────────────────────────────
   else if(nomTab==='historial'){
     const pagos=[...NOM.pagos].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
@@ -9765,8 +10045,9 @@ function attachNomina(){
     if(modalidad==='fijo'&&sueldo<=0){alert('Ingresa un sueldo válido');return;}
     if(modalidad==='hora'&&tarifaHora<=0){alert('Ingresa la tarifa por hora');return;}
     const decimo=document.getElementById('e-decimo')?.checked!==false;
-    if(editEmp==='new'){NOM.empleados.push({id:'em'+Date.now(),nombre,cargo,sueldo,modalidad,tarifaHora,ingreso,activo,decimo});}
-    else{const e=empById(editEmp);if(e)Object.assign(e,{nombre,cargo,sueldo,modalidad,tarifaHora,ingreso,activo,decimo});}
+    const diasVacacion=Math.max(0,Math.round(parseFloat(document.getElementById('e-vac')?.value)||15));
+    if(editEmp==='new'){NOM.empleados.push({id:'em'+Date.now(),nombre,cargo,sueldo,modalidad,tarifaHora,ingreso,activo,decimo,diasVacacion});}
+    else{const e=empById(editEmp);if(e)Object.assign(e,{nombre,cargo,sueldo,modalidad,tarifaHora,ingreso,activo,decimo,diasVacacion});}
     await sNOM();editEmp=null;render();
   });
   mc.querySelectorAll('[data-eedit]').forEach(el=>el.addEventListener('click',()=>{editEmp=el.dataset.eedit;render();}));
@@ -9810,6 +10091,62 @@ function attachNomina(){
   mc.querySelectorAll('[data-nomq]').forEach(el=>el.addEventListener('click',()=>{nomQ=el.dataset.nomq;pagoEmpId=null;render();}));
   mc.querySelectorAll('[data-ppay]').forEach(el=>el.addEventListener('click',()=>{pagoEmpId=el.dataset.ppay;render();}));
   mc.querySelectorAll('[data-nomasist]').forEach(el=>el.addEventListener('click',()=>irA('asistencia',()=>{asistTab='periodo';asistPerMes=nomMes;asistPerQ=nomQ;})));
+  // ── Vacaciones ──
+  mc.querySelectorAll('[data-vnew]').forEach(el=>el.addEventListener('click',()=>{
+    const e=empById(el.dataset.vnew); if(!e) return;
+    vacEmpId=e.id;
+    // Propone el bloque continuo: 15 días calendario desde mañana.
+    const d=vacSuma(today(),1);
+    vacForm={desde:d,hasta:vacSuma(d,vacDerechoVigente(e)-1),tipo:'bloque',nota:''};
+    render();
+  }));
+  mc.querySelector('#v-cancel')?.addEventListener('click',()=>{vacEmpId=null;render();});
+  ['#v-desde','#v-hasta','#v-tipo','#v-nota'].forEach(sel=>mc.querySelector(sel)?.addEventListener('change',()=>{
+    vacForm={desde:mc.querySelector('#v-desde').value,hasta:mc.querySelector('#v-hasta').value,
+             tipo:mc.querySelector('#v-tipo').value,nota:mc.querySelector('#v-nota').value};
+    render();
+  }));
+  mc.querySelector('#v-ok')?.addEventListener('click',async()=>{
+    const e=empById(vacEmpId); if(!e) return;
+    const desde=mc.querySelector('#v-desde').value, hasta=mc.querySelector('#v-hasta').value;
+    const tipo=mc.querySelector('#v-tipo').value==='fraccion'?'fraccion':'bloque';
+    const valor=r2(parseFloat(mc.querySelector('#v-valor').value)||0);
+    const nota=mc.querySelector('#v-nota').value.trim().slice(0,160);
+    if(!desde||!hasta){alert('Indique las fechas del período.');return;}
+    if(hasta<desde){alert('La fecha «hasta» no puede ser anterior a «desde».');return;}
+    const dias=vacDias(desde,hasta);
+    if(dias>60){alert('El período no puede pasar de 60 días.');return;}
+    if(vacDe(e.id).some(v=>!(hasta<v.desde||desde>v.hasta))){alert('Ese período se cruza con otro ya registrado.');return;}
+    const b=vacSaldo(e), cob=vacCobertura(e.id,desde,hasta);
+    let msg='Período de vacaciones de '+e.nombre+'\n\n'+desde+' → '+hasta+'\n'+dias+' día(s) calendario';
+    if(cob.labor!=null) msg+=' ('+cob.labor+' jornada(s) de trabajo y '+cob.descanso+' de descanso)';
+    msg+='\n\nSaldo antes: '+b.saldo+'\nSaldo después: '+r2(b.saldo-dias);
+    if(valor>0) msg+='\nValor pagado: '+fmt(valor);
+    if(tipo==='fraccion'&&cob.completas===false) msg+='\n\nATENCION: la fraccion no cubre semanas completas. El trabajador conserva sus descansos, asi que el saldo le rinde mas que el bloque continuo.';
+    if(b.saldo-dias<-0.005) msg+='\n\nATENCIÓN: excede el saldo disponible en '+r2(dias-b.saldo)+' día(s).';
+    msg+='\n\n¿Registrar?';
+    if(!confirm(msg)) return;
+    const reg={id:'vc'+Date.now(),empId:e.id,desde,hasta,dias,tipo,valor,nota,
+      fecha:localISO(),resp:turnoUser,respAuth:authUser()};
+    const antes=NOM.vacaciones||[];
+    NOM.vacaciones=antes.concat([reg]);
+    try{ await sNOM();
+      bitacora('vacaciones_registradas',{accion:'Registró vacaciones de '+e.nombre+': '+desde+' a '+hasta+' ('+dias+' día(s)'+(valor?', '+fmt(valor):'')+')',empleado:e.nombre,dias});
+      vacEmpId=null; render(); }
+    catch(err){ NOM.vacaciones=antes; avisoError(msgError(err,'registrar las vacaciones')); }
+  });
+  mc.querySelectorAll('[data-vdel]').forEach(el=>el.addEventListener('click',async ev=>{
+    ev.preventDefault();
+    const v=(NOM.vacaciones||[]).find(x=>x.id===el.dataset.vdel); if(!v) return;
+    const e=empById(v.empId);
+    if(!confirm('¿Quitar el período '+v.desde+' → '+v.hasta+' ('+v.dias+' día(s)) de '+((e&&e.nombre)||'')+'?\nEl saldo volverá a subir '+v.dias+' día(s).')) return;
+    const antes=NOM.vacaciones;
+    NOM.vacaciones=antes.filter(x=>x.id!==v.id);
+    try{ await sNOM();
+      bitacora('vacaciones_quitadas',{accion:'Quitó vacaciones de '+((e&&e.nombre)||'')+': '+v.desde+' a '+v.hasta+' ('+v.dias+' día(s))',empleado:(e&&e.nombre)||'',dias:v.dias});
+      render(); }
+    catch(err){ NOM.vacaciones=antes; avisoError(msgError(err,'quitar las vacaciones')); }
+  }));
   mc.querySelector('[data-pcancel]')?.addEventListener('click',()=>{pagoEmpId=null;render();});
   mc.querySelector('[data-pconfirm]')?.addEventListener('click',async e=>{
     const empId=e.target.dataset.pconfirm;const emp=empById(empId);if(!emp)return;
@@ -9832,8 +10169,10 @@ function attachNomina(){
     msg+=(esPorHoras(emp)?'Horas aprobadas:   ':'Mitad del sueldo:  ')+fmt(mitadSueldo(emp,nomQ))+'\n';
     diasPagPeriodo(emp,nomQ).forEach(x=>{msg+='Día '+x.dia.slice(8)+'-'+x.dia.slice(5,7)+' pagado aparte: +'+fmt(x.monto)+'\n';});
     if(emp.decimo!==false) msg+=(esPorHoras(emp)?'Décimo (÷ 12):     ':'Mitad del décimo:  ')+fmt(mitadDecimo(emp,nomQ))+'\n';
-    if(bono) msg+='Bono:              +'+fmt(bono)+'\n';
-    if(otros) msg+='Otros descuentos:  -'+fmt(otros)+'\n';
+    const _c=ctrlHoras(emp,nomQ);
+    if(bono) msg+=(_c.extra>0&&Math.abs(bono-_c.extra)<0.005?'Suplem./extraord.: +':'Bono:              +')+fmt(bono)+'\n';
+    if(otros) msg+=(_c.descuento>0&&Math.abs(otros-_c.descuento)<0.005?'Tiempo no laborado ('+_c.minNoLab+' min): -':'Otros descuentos:  -')+fmt(otros)+'\n';
+    if(_c.aprobado&&_c.minAtraso>0) msg+='(Atrasos del periodo: '+_c.minAtraso+' min'+((_c.faltas||[]).length?' · '+_c.faltas.length+' falta(s) aparte':'')+')\n';
     if(totalAnticipos) msg+='Vales descontados: -'+fmt(totalAnticipos)+'\n';
     msg+='─────────────\nNETO A PAGAR:      '+fmt(neto)+'\n';
     if(queda>0.005) msg+='\nQuedan '+fmt(queda)+' en vales para el siguiente pago.\n';
@@ -9862,7 +10201,10 @@ function attachNomina(){
       antIds:pend.map(a=>a.id),antAplic:rep.aplic,totalAnticipos,bono,otros,neto,
       diasPag:diasPagPeriodo(emp,nomQ).map(x=>({id:x.id,dia:x.dia,monto:x.monto,nota:x.nota||''})),montoDiasPag:montoDiasPag(emp,nomQ),
       fecha:localISO(),metodo,nota,resp:turnoUser,respAuth:authUser(),gastoId,
-      modalidad:esPorHoras(emp)?'hora':'fijo',horasId:esPorHoras(emp)?(horasAprob(emp,nomQ)||{}).id||null:null});
+      modalidad:esPorHoras(emp)?'hora':'fijo',horasId:(horasAprob(emp,nomQ)||{}).id||null,
+      // Sustento del rol: lo que se aprobó en Asistencia para este periodo.
+      ctrl:(()=>{const c=ctrlHoras(emp,nomQ);return c.aprobado?{minAtraso:c.minAtraso,minNoLab:c.minNoLab,
+        faltas:c.faltas,anticipadas:c.anticipadas,extra:c.extra,descuento:c.descuento,aprobadoPor:c.resp,aprobadoEl:c.fecha}:null;})()});
     await sNOM();pagoEmpId=null;render();
   });
 
@@ -9933,7 +10275,7 @@ function asistRepintar(){
 async function asistIniciar(){
   if(MI_ROL!=='admin'||ASIST.subs) return;
   ASIST.subs=true;
-  try{ AC=await import('./asistencia/asist-core.js'); }
+  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-01'); }
   catch(e){ ASIST.err='No se pudo cargar asistencia/asist-core.js (¿se subió la carpeta asistencia?)'; console.error(e); return; }
   onSnapshot(collection(db,'lm_asist_personal'),s=>{ASIST.per={};s.docs.forEach(d=>ASIST.per[d.id]=d.data());asistRepintar();},e=>{ASIST.err=msgError(e,'leer el personal de asistencia');asistRepintar();});
   onSnapshot(doc(db,'lm_asist_cfg','local'),s=>{ASIST.cfg=s.exists()?s.data():null;asistRepintar();asistRenovarWifi();},()=>{});
@@ -10048,27 +10390,41 @@ function asistResumen(p,marcas,desde,hasta){
   const feriadosPend=Object.keys(minPag).filter(d=>!diasPagados.some(x=>x.dia===d)).sort().map(d=>({dia:d,min:minPag[d].total||0}));
   const dias=AC.clasificar(tramosPago.filter(t=>!setPag.has(AC.diaDe(t.ini))),p.horario||{},cfg), tot=AC.sumar(dias);
   const hastaPunt=hasta<today()?hasta:today();
-  // Personal por horas: no hay atrasos ni faltas; se paga solo el tiempo
-  // trabajado (llegar tarde ya es menos tiempo). Solo sueldo fijo tiene puntualidad.
-  const punt=emp&&emp.modalidad!=='hora'&&desde<=hastaPunt?AC.puntualidad(ms,p.horario||{},desde,hastaPunt,cfg):[];
-  // Atrasos: primero se compensan con las horas suplementarias del periodo
-  // (quien llega tarde no cobra recargo por quedarse más tarde). Lo que queda:
-  // · por horas: ya no se paga (no trabajó ese tiempo), no hay otro descuento;
-  // · sueldo fijo: descuento sugerido = minutos × (sueldo ÷ 240 ÷ 60).
+  // Puntualidad para TODO el personal: el atraso y la salida anticipada quedan
+  // registrados como evidencia, aunque en el personal por horas no generen
+  // descuento (ese tiempo simplemente no se paga).
+  const punt=emp&&desde<=hastaPunt?AC.puntualidad(ms,p.horario||{},desde,hastaPunt,cfg):[];
   const atrasos=punt.filter(x=>x.tipo==='atraso'&&!setPag.has(x.dia));
   const minAtraso=atrasos.reduce((s,x)=>s+(+x.min||0),0);
-  const compAtraso=Math.round(Math.min(minAtraso,tot.sup50+tot.sup100)*100)/100;
-  if(compAtraso>0){
-    const d50=Math.min(compAtraso,tot.sup50), d100=compAtraso-d50;
-    tot.sup50=Math.round((tot.sup50-d50)*100)/100; tot.sup100=Math.round((tot.sup100-d100)*100)/100;
-    tot.ord=Math.round((tot.ord+compAtraso)*100)/100;
-  }
-  const atrasoNeto=Math.max(0,Math.round(minAtraso-compAtraso));
-  const descAtrasos=emp&&emp.modalidad!=='hora'?r2((tarifa/60)*atrasoNeto):0;
+  const anticipadas=punt.filter(x=>x.tipo==='salida_anticipada'&&!setPag.has(x.dia));
+  // Una falta imputada a vacaciones (a pedido del trabajador) deja de ser falta:
+  // es un día de vacaciones gozado, pagado, y no genera descuento.
+  const vacImp=new Set((NOM.vacaciones||[]).filter(v=>emp&&v.empId===emp.id&&v.tipo==='imputada')
+    .map(v=>v.diaFalta||v.desde));
+  const faltas=punt.filter(x=>x.tipo==='falta'&&!setPag.has(x.dia)&&!vacImp.has(x.dia));
+  const faltasImputadas=punt.filter(x=>x.tipo==='falta'&&!setPag.has(x.dia)&&vacImp.has(x.dia));
+  // DÉFICIT DE JORNADA (base del descuento desde el 01-dic-2026): minutos que
+  // faltaron para completar la jornada pactada de cada día TRABAJADO, sea por
+  // llegar tarde o por salir antes. Quien recupera el tiempo quedándose no
+  // tiene descuento y conserva el recargo de sus suplementarias. Ya no se
+  // compensan atrasos contra suplementarias: cada día se netea solo.
+  const diasNoLab=Object.values(dias).map(c=>({dia:c.dia,min:AC.tiempoNoLaborado(c,p.horario||{},cfg)}))
+    .filter(x=>x.min>0&&!setPag.has(x.dia)).sort((a,b)=>a.dia.localeCompare(b.dia));
+  const minNoLab=diasNoLab.reduce((s,x)=>s+x.min,0);
+  // El descuento monetario es solo para sueldo fijo: hora = sueldo ÷ 240.
+  const descAtrasos=emp&&emp.modalidad!=='hora'?r2((tarifa/60)*minNoLab):0;
+  // Una falta es un día completo sin trabajar: se informa aparte, con su valor,
+  // para justificarla o descontarla por separado. NO entra en el tiempo no laborado.
+  // El factor viene de Configuración: 1 = solo el día; 2 = el día más el descanso
+  // proporcional de la semana integral (art. 54). Solo aplica a sueldo fijo.
+  const faltaFactor=cfg.faltaJornadas!=null?+cfg.faltaJornadas:1;
+  const valorFaltas=emp&&emp.modalidad!=='hora'?r2((tarifa/60)*AC.JORNADA_MIN*faltas.length*faltaFactor):0;
+  // Lo que se precarga como «Otros descuentos» en el rol.
+  const descTotal=r2(descAtrasos+valorFaltas);
   const monto=emp&&emp.modalidad==='hora'?AC.montoDe(tot,tarifa):0;
   // Sueldo fijo: valor sugerido de suplementarias y extraordinarias (hora = sueldo ÷ 240)
   const extraFijo=emp&&emp.modalidad!=='hora'?r2((tarifa/60)*(tot.sup50*1.5+tot.sup100*2+tot.ext*2)):0;
-  return {ms,r,dias,tot,punt,emp,tarifa,monto,extraFijo,almuerzosAuto,pagadosDia,minAtraso,compAtraso,atrasoNeto,descAtrasos,feriadosPend,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
+  return {ms,r,dias,tot,punt,emp,tarifa,monto,extraFijo,almuerzosAuto,tramosPago,pagadosDia,minAtraso,atrasos,anticipadas,faltas,faltasImputadas,minNoLab,diasNoLab,descAtrasos,valorFaltas,faltaFactor,descTotal,feriadosPend,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
 }
 
 // ── Vista ─────────────────────────────────────────────────────
@@ -10188,6 +10544,102 @@ function rAsistAlmuerzos(turnos){
     <button class="btn btn-acc btn-sm" id="ap-alm-guardar">Registrar almuerzos seleccionados</button>
   </details>`;
 }
+const DOW3=['dom','lun','mar','mié','jue','vie','sáb'];
+const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+// ── Línea de tiempo del día: escala y pintado de tramos ──────
+// La pista va de 05:30 a 01:00 del día siguiente (en minutos desde la
+// medianoche del día del tramo), así entran el domingo a las 09:30 y los
+// cierres que pasan de la medianoche.
+const ASIST_T0=330, ASIST_T1=1500;
+const asistMinDia=(ts,dia)=>Math.round((ts-AC.inicioDia(dia))/60000);
+const asistPx=m=>Math.max(0,Math.min(100,((m-ASIST_T0)/(ASIST_T1-ASIST_T0))*100));
+const asistAncho=(a,b)=>Math.max(0.3,asistPx(b)-asistPx(a));
+// Corta los tramos del día en ordinario / suplementario / madrugada al 100 %
+// para que el color de la barra coincida con lo que paga el cálculo.
+function asistPintarTramos(tramos,dia,extra){
+  const bruto=[]; let acum=0;
+  for(const t of tramos.slice().sort((x,y)=>x.ini-y.ini)){
+    const a=asistMinDia(t.ini,dia), b=asistMinDia(t.fin,dia), dur=b-a;
+    if(extra){bruto.push({a,b,t:'ext'});acum+=dur;continue;}
+    if(acum>=480){bruto.push({a,b,t:'sup'});acum+=dur;continue;}
+    const resto=480-acum;
+    if(dur<=resto) bruto.push({a,b,t:'ord'});
+    else bruto.push({a,b:a+resto,t:'ord'},{a:a+resto,b,t:'sup'});
+    acum+=dur;
+  }
+  const out=[];
+  for(const g of bruto){
+    if(g.t!=='sup'){out.push(g);continue;}
+    let a=g.a;
+    while(a<g.b){
+      const madr=Math.floor(a/60)%24<6;
+      const lim=madr?Math.floor(a/1440)*1440+360:(Math.floor(a/1440)+1)*1440;
+      const b=Math.min(g.b,lim);
+      out.push({a,b,t:madr?'sup100':'sup'}); a=b;
+    }
+  }
+  return out;
+}
+const ASIST_TBLQ={ord:'ordinarias',sup:'suplementarias (+50 %)',sup100:'suplementarias de madrugada (+100 %)',ext:'extraordinarias (+100 %)'};
+const asistHHMM=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(((m%60)+60)%60).padStart(2,'0');
+
+// Estado de cada casilla del mini-calendario del periodo
+function asistClaseDia(d){
+  if(d.sinSalida) return 'ss';
+  if(d.imputada) return 'vac';
+  if(d.falta) return 'fal';
+  if(d.aparte) return 'fer';
+  if(!d.c) return 'desc';
+  if(d.atraso>15) return 'tar2';
+  if(d.atraso>0) return 'tar';
+  if(d.noLab>0) return 'def';
+  if(d.c.sup50+d.c.sup100>0) return 'sup';
+  return 'ok';
+}
+const ASIST_LEYENDA=[['ok','Jornada completa'],['tar','Atraso ≤15 min'],['tar2','Atraso >15 min'],
+  ['def','Jornada incompleta'],['sup','Con suplementarias'],['fer','Feriado / descanso trabajado'],
+  ['fal','Falta'],['vac','Imputada a vacaciones'],['ss','Sin marca de salida'],['desc','Descanso']];
+
+// Arma, por persona, la rejilla de los 15 días del periodo con todo lo que
+// la pantalla necesita mostrar. Una sola pasada: la tabla, el mini-calendario
+// y el detalle leen de aquí.
+function asistRejilla(p,R,desde,hasta){
+  const porDia=new Map();
+  for(const t of (R.tramosPago||[])){
+    const dia=AC.diaDe(t.ini);
+    if(!porDia.has(dia)) porDia.set(dia,[]);
+    porDia.get(dia).push(t);
+  }
+  const defPorDia=new Map((R.diasNoLab||[]).map(x=>[x.dia,x.min]));
+  const atrPorDia=new Map((R.atrasos||[]).map(x=>[x.dia,x.min]));
+  const antPorDia=new Map((R.anticipadas||[]).map(x=>[x.dia,x.min]));
+  const falSet=new Set((R.faltas||[]).map(x=>x.dia));
+  const impSet=new Set((R.faltasImputadas||[]).map(x=>x.dia));
+  const pagPorDia=new Map((R.pagadosDia||[]).map(x=>[x.dia,x]));
+  const ferSet=new Set((R.feriadosPend||[]).map(x=>x.dia));
+  const ssPorDia=new Map((R.sinSalida||[]).map(a=>[AC.diaDe(a.ts),a]));
+  const cfg=Object.assign({},AC.CFG_DEF,ASIST.cfg||{});
+  const out=[];
+  for(let dia=desde; dia<=hasta; dia=AC.diaSiguiente(dia)){
+    const t0=AC.inicioDia(dia), dow=String(new Date(t0).getDay());
+    const hor=(p.horario||{})[dow]||null, esFer=(cfg.feriados||[]).includes(dia);
+    const c=R.dias[dia]||null, pagado=pagPorDia.get(dia)||null;
+    out.push({dia,dow,hor,esFer,c,
+      marcas:R.r.marcas.filter(m=>AC.diaDe(m.ts)===dia),
+      tramos:porDia.get(dia)||[],
+      alm:R.almuerzosAuto.get(dia)||null,
+      almTrabajado:!!(p.almuerzoTrabajado&&p.almuerzoTrabajado[dia]),
+      imputada:impSet.has(dia),
+      atraso:atrPorDia.get(dia)||0, anticipada:antPorDia.get(dia)||0,
+      noLab:defPorDia.get(dia)||0, falta:falSet.has(dia),
+      pagado, ferPend:ferSet.has(dia), sinSalida:ssPorDia.get(dia)||null,
+      aparte:!!pagado||ferSet.has(dia),
+      minAparte:pagado?(pagado.min||0):((R.feriadosPend.find(f=>f.dia===dia)||{}).min||0),
+      pactada:AC.jornadaPactada(dia,p.horario||{},cfg)});
+  }
+  return out;
+}
+
 function rAsistPeriodo(){
   asistCargarPeriodo();
   const {desde,hasta}=asistRango(asistPerMes,asistPerQ), perIdA=perId(asistPerMes,asistPerQ);
@@ -10202,56 +10654,254 @@ function rAsistPeriodo(){
   if(!asistPerData.marcas) return cab+'<div class="card">Cargando marcas del periodo…</div>';
   const pers=Object.entries(ASIST.per).map(([uid,p])=>Object.assign({uid},p)).filter(p=>p.activo===true||asistPerData.marcas.some(m=>m.uid===p.uid&&AC.diaDe(m.ts)>=desde&&AC.diaDe(m.ts)<=hasta));
   if(!pers.length) return cab+'<div class="card" style="color:var(--text3)">No hay personal habilitado.</div>';
+  const cfgV=Object.assign({},AC.CFG_DEF,ASIST.cfg||{});
   const comp=AC.dispositivosCompartidos(asistPerData.marcas.filter(m=>AC.diaDe(m.ts)>=desde&&AC.diaDe(m.ts)<=hasta));
   const almuerzos=asistAlmuerzosPendientes(asistPerData.marcas,asistPerMes,asistPerQ);
-  const cfgV=ASIST.cfg||{};
+
+  // Un solo cálculo por persona: lo leen el panel, el semáforo, la tabla y el detalle.
+  const RS=pers.map(p=>{const R=asistResumen(p,asistPerData.marcas,desde,hasta);
+    return {p,R,emp:R.emp,rej:asistRejilla(p,R,desde,hasta),
+      apr:R.emp?horasDe(R.emp.id,perIdA):null,
+      pagado:R.emp?pagoDePeriodo(R.emp.id,asistPerMes,asistPerQ):null};});
+
+  // ── 1 · Panel de indicadores ────────────────────────────────
+  const T=(f)=>RS.reduce((s,x)=>s+f(x),0);
+  const kpi=(k,v,sub,col)=>`<div class="card" style="padding:10px 13px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3)">${k}</div>
+    <div style="font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25${col?';color:'+col:''}">${v}</div>
+    <div style="font-size:10.5px;color:var(--text3)">${sub}</div></div>`;
+  const nAtrDias=T(x=>x.R.atrasos.length), nFaltas=T(x=>x.R.faltas.length);
+  const panel=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">
+    ${kpi('Atrasos de la quincena',T(x=>x.R.minAtraso)+' min',nAtrDias+' día(s) con atraso','var(--amb)')}
+    ${kpi('Tiempo no laborado',T(x=>x.R.minNoLab)+' min','faltó para completar la jornada','var(--red)')}
+    ${kpi('Suplementarias',AC.fmtMin(T(x=>x.R.tot.sup50+x.R.tot.sup100)),'conservan su recargo','var(--blu)')}
+    ${kpi('Descuento al rol',fmt(T(x=>x.R.descTotal)),'tiempo no laborado'+(T(x=>x.R.valorFaltas)?' + faltas':'')+' · solo sueldo fijo','var(--red)')}
+    ${kpi('Faltas de día completo',nFaltas,nFaltas?fmt(T(x=>x.R.valorFaltas))+' · '+(cfgV.faltaJornadas!=null?cfgV.faltaJornadas:1)+' jornada(s) cada una':'ninguna',nFaltas?'var(--red)':'var(--grn)')}
+  </div>`;
+
+  // ── 2 · Semáforo de cierre ──────────────────────────────────
+  const chips=[];
+  const listaSS=RS.flatMap(x=>x.R.sinSalida.map(a=>x.p.nombre+' '+AC.diaDe(a.ts).slice(8)));
+  const listaFal=RS.flatMap(x=>x.R.faltas.map(f=>x.p.nombre+' '+f.dia.slice(8)));
+  const listaFer=RS.flatMap(x=>x.R.feriadosPend.map(f=>x.p.nombre+' '+f.dia.slice(8)));
+  const porAprobar=RS.filter(x=>x.emp&&!x.pagado&&!x.apr);
+  if(listaSS.length) chips.push(['⛔',listaSS.length+' salida(s) sin registrar',listaSS.join(', '),'var(--red)']);
+  if(listaFal.length) chips.push(['🔴',listaFal.length+' falta(s) por justificar',listaFal.join(', '),'var(--red)']);
+  if(listaFer.length) chips.push(['💵',listaFer.length+' feriado(s) por pagar',listaFer.join(', '),'var(--amb)']);
+  if(porAprobar.length) chips.push(['✍',porAprobar.length+' por aprobar el control de horas',porAprobar.map(x=>x.p.nombre).join(', '),'var(--blu)']);
+  const semaforo=chips.length
+    ? `<div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:11px 13px;border-radius:var(--r);background:var(--abg);border:1px solid var(--abrd);margin-bottom:12px">
+        <span style="font-weight:700;font-size:13px;color:var(--amb)">Para cerrar ${esc(perLabel(asistPerMes,asistPerQ).split(' · ')[0])} falta:</span>
+        ${chips.map(([i,t,tt])=>`<span class="badge" style="background:var(--bg2);border:1px solid var(--abrd);font-size:11.5px;padding:4px 11px" title="${esc(tt)}">${i} <b>${esc(t)}</b></span>`).join('')}</div>`
+    : `<div style="padding:10px 13px;border-radius:var(--r);background:var(--gbg);border:1px solid var(--gbrd);color:var(--grn);font-size:12.5px;font-weight:700;margin-bottom:12px">✓ Nada pendiente: el periodo está listo para aprobar y pagar.</div>`;
+
+  // Los pendientes del semáforo, con su botón, para resolverlos aquí mismo.
+  const accionables=[];
+  for(const x of RS){
+    for(const a of x.R.sinSalida) accionables.push({rojo:1,
+      txt:esc(x.p.nombre)+' · sin marca de salida desde el '+AC.diaDe(a.ts)+' a las '+AC.horaDe(a.ts)+' — no se paga hasta registrarla',
+      btn:x.pagado?'':asistBotonSalida(x.p.uid,a.ts)});
+    for(const f of x.R.feriadosPend) accionables.push({rojo:0,
+      txt:esc(x.p.nombre)+' · feriado '+f.dia+' trabajado ('+AC.fmtMin(f.min)+'), sus horas no suman y el pago no se ha registrado',
+      btn:x.pagado?'':`<button class="btn btn-acc btn-sm" style="font-size:10px;padding:3px 9px" data-ap-pagdia="${esc(x.p.uid)}" data-dia="${f.dia}" data-min="${f.min}">💵 Registrar pago</button>`});
+    for(const f of x.R.faltas) accionables.push({rojo:1,
+      txt:esc(x.p.nombre)+' · falta de día completo el '+f.dia+(x.R.valorFaltas?' (valor '+fmt(r2(x.R.valorFaltas/Math.max(1,x.R.faltas.length)))+')':'')+' — justifíquela o descuéntela aparte',btn:''});
+  }
+  const pendientes=accionables.length?`<div class="card" style="margin-bottom:10px;padding:9px 12px">
+    ${accionables.map(a=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px;padding:3px 0;color:${a.rojo?'var(--red)':'var(--amb)'}">
+      <span style="flex:1;min-width:200px">• ${a.txt}</span>${a.btn}</div>`).join('')}</div>`:'';
+
   const ferBanner=cfgV.feriadoAparte===true?(cfgV.feriados||[]).filter(d=>d>=desde&&d<=hasta).map(d=>{const l=asistFeriadoPendientes(d);
     return l.length?`<div class="card" style="margin-bottom:10px;background:var(--abg);color:var(--amb);font-size:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><span><b>Feriado ${d}</b>: trabajaron ${l.map(x=>esc(x.emp.nombre)).join(', ')}. Sus horas no suman; falta registrar el pago.</span><button class="btn btn-acc btn-sm" data-ap-ferall="${d}">💵 Registrar pago del feriado a todos (${l.length})</button></div>`:'';}).join(''):'';
-  return cab+ferBanner+rAsistAlmuerzos(almuerzos)+(comp.length?`<div class="card" style="background:var(--rbg);color:var(--red);font-size:12px;margin-bottom:10px">⚠ En este periodo hubo celulares usados por más de una persona: ${comp.map(c=>c.uids.map(u=>esc((ASIST.per[u]||{}).nombre||u)).join(' y ')).join('; ')}.</div>`:'')+pers.map(p=>{
-    const R=asistResumen(p,asistPerData.marcas,desde,hasta), t=R.tot, e=R.emp, cfg=Object.assign({},AC.CFG_DEF,ASIST.cfg||{});
-    const apr=e?horasDe(e.id,perIdA):null, pagado=e?pagoDePeriodo(e.id,asistPerMes,asistPerQ):null;
-    const fila=(l,v,x)=>`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>${l}</span><span>${v}${x?` <span style="color:var(--text3);font-size:10px">${x}</span>`:''}</span></div>`;
-    const atrasos=R.punt.filter(x=>x.tipo==='atraso'), faltas=R.punt.filter(x=>x.tipo==='falta');
-    let pago='';
-    if(!e) pago=`<div style="font-size:11px;color:var(--amb)">Sin ficha de Nómina vinculada (pestaña Personal).</div>`;
-    else if(e.modalidad==='hora'){
-      pago=`<div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>A pagar por horas (${fmt(R.tarifa)}/h)</span><span>${fmt(R.monto)}</span></div>
-      ${apr?`<div style="font-size:11px;color:var(--grn);margin-top:4px">✓ Aprobado ${fmt(apr.monto)} el ${new Date(apr.fecha).toLocaleString('es-EC')} por ${esc(apr.resp||'')}${Math.abs(apr.monto-R.monto)>0.005?` <b style="color:var(--amb)">· cálculo actual ${fmt(R.monto)}</b>`:''}</div>`:''}
-      ${pagado?`<div style="font-size:11px;color:var(--text3)">Periodo ya pagado en Nómina.</div>`:`<button class="btn btn-acc btn-sm" style="margin-top:8px" data-apaprobar="${esc(p.uid)}">${apr?'Volver a aprobar':'Aprobar horas para la Nómina'}</button>`}`;
-    } else {
-      pago=`<div style="font-size:11px;color:var(--text3);border-top:1px solid var(--border);padding-top:6px;margin-top:4px">Sueldo fijo. ${R.extraFijo>0?`Valor sugerido de horas suplementarias/extraordinarias: <b style="color:var(--text)">${fmt(R.extraFijo)}</b> (hora = sueldo ÷ 240). Si corresponde, agréguelo como «Bono / extra» al pagar.`:'Sin horas suplementarias ni extraordinarias por pagar.'}${R.descAtrasos>0?`<div style="margin-top:4px;color:var(--red)">Descuento sugerido por atrasos: <b>${fmt(R.descAtrasos)}</b> (${R.atrasoNeto} min sin compensar × hora ${fmt(R.tarifa)}). Regístrelo en Nómina → Pagar nómina → «Otros descuentos».</div>`:''}</div>`;
-    }
-    const det=asistDetalle===p.uid?`<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px">${Object.values(R.dias).map(d=>{
-      const md=R.r.marcas.filter(m=>AC.diaDe(m.ts)===d.dia);
-      return `<div style="font-size:11px;padding:6px 0 2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span><b>${d.dia}</b>${d.extra?' <span class="badge" style="font-size:9px;background:var(--abg);color:var(--amb)">'+((cfg.feriados||[]).includes(d.dia)?'feriado':'descanso')+'</span>':''} · ${AC.fmtMin(d.total)}${d.sup50+d.sup100>0?' · supl. '+AC.fmtMin(d.sup50+d.sup100):''}${d.tol>0?' · <span title="Exceso dentro de la tolerancia: no se paga">'+AC.fmtMin(d.tol)+' de más (tolerancia, no se paga)</span>':''}${d.noc>0?' · noct. '+AC.fmtMin(d.noc):''}</span>${!pagado?`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia="${esc(p.uid)}" data-dia="${d.dia}" data-min="${d.total}">💵 Pagado el mismo día</button>`:''}</div>${md.map(m=>asistMarcaFila(m,true)).join('')}
-      ${R.almuerzosAuto.has(d.dia)||p.almuerzoTrabajado?.[d.dia]?`<div style="font-size:11px;margin:3px 0 6px">
-        ${R.almuerzosAuto.has(d.dia)?ASIST_ALMUERZO_AUTO_TXT:'Almuerzo trabajado'}
-        ${!pagado?`<button class="btn btn-g btn-sm" data-ap-alm-ex="${esc(p.uid)}" data-dia="${d.dia}">${p.almuerzoTrabajado?.[d.dia]?'Restaurar descuento automático':'Contar los 30 min como trabajados'}</button>`:''}
-      </div>`:''}`;}).join('')||'<div style="font-size:11px;color:var(--text3)">Sin tramos pagables.</div>'}
-      ${R.pagadosDia.map(x=>`<div style="font-size:11px;padding:6px 0 2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span><b>${x.dia}</b> <span class="badge" style="font-size:9px;background:var(--gbg);color:var(--grn)">✓ pagado el mismo día ${fmt(x.monto)}</span> · ${AC.fmtMin(x.min)} trabajadas, fuera del cálculo${x.nota?' · '+esc(x.nota):''} · registró ${esc(x.resp||'')} el ${esc(new Date(x.fecha).toLocaleString('es-EC',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span>${!pagado?`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia-quitar="${esc(x.id)}">Quitar</button>`:''}</div>${R.r.marcas.filter(m=>AC.diaDe(m.ts)===x.dia).map(m=>asistMarcaFila(m,true)).join('')}`).join('')}
-      ${R.feriadosPend.map(x=>`<div style="font-size:11px;padding:6px 0 2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span><b>${x.dia}</b> <span class="badge" style="font-size:9px;background:var(--abg);color:var(--amb)">feriado · pago pendiente de registrar</span> · ${AC.fmtMin(x.min)} trabajadas, fuera del cálculo</span>${!pagado?`<button class="btn btn-acc btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia="${esc(p.uid)}" data-dia="${x.dia}" data-min="${x.min}">💵 Registrar pago</button>`:''}</div>${R.r.marcas.filter(m=>AC.diaDe(m.ts)===x.dia).map(m=>asistMarcaFila(m,true)).join('')}`).join('')}
-      ${(()=>{const sinDia=R.r.marcas.filter(m=>!R.dias[AC.diaDe(m.ts)]&&!R.pagadosDia.some(x=>x.dia===AC.diaDe(m.ts))&&!R.feriadosPend.some(x=>x.dia===AC.diaDe(m.ts)));return sinDia.length?`<div style="font-size:11px;padding:6px 0 2px;color:var(--amb)"><b>Marcas sin tramo pagable</b></div>${sinDia.map(m=>asistMarcaFila(m,true)).join('')}`:'';})()}</div>`:'';
-    return `<div class="card" style="margin-bottom:10px">
-      <div class="rb" style="margin-bottom:6px"><div><b style="font-size:14px">${esc(p.nombre||'—')}</b>${p.activo!==true?' <span class="badge" style="font-size:9px">inactivo</span>':''}
-        <div style="font-size:11px;color:var(--text3)">${e?esc(e.cargo||'')+' · '+(e.modalidad==='hora'?'Por horas':'Sueldo fijo'):'—'} · ${Object.keys(R.dias).length} día(s) con marcas</div></div>
-        <button class="btn btn-g btn-sm" data-apdet="${esc(p.uid)}">${asistDetalle===p.uid?'Ocultar días':'Ver días'}</button></div>
-      <div style="font-size:12px;color:var(--text2)">
-        ${fila('Horas pagables',AC.fmtMin(t.total))}
-        ${R.almuerzosAuto.size?fila('Almuerzos automáticos','−'+AC.fmtMin(R.almuerzosAuto.size*ASIST_ALMUERZO_MIN)):''}
-        ${fila('Ordinarias',AC.fmtMin(t.ord),t.noc>0?'de ellas '+AC.fmtMin(t.noc)+' nocturnas (+25%)':'')}
-        ${t.sup50>0?fila('Suplementarias (+50%)',AC.fmtMin(t.sup50)):''}
-        ${t.sup100>0?fila('Suplementarias de madrugada (+100%)',AC.fmtMin(t.sup100)):''}
-        ${t.ext>0?fila('Extraordinarias: '+(cfg.descansoExtra===false?'feriado':'descanso o feriado')+' (+100%)',AC.fmtMin(t.ext)):''}
-        ${t.tol>0?fila('<span style="color:var(--text3)">Minutos de más tolerados (no se pagan)</span>',AC.fmtMin(t.tol),'hasta '+cfg.tolSup+' min por día'):''}
-        ${R.feriadosPend.length?fila('<span style="color:var(--amb)">Feriado trabajado, pago sin registrar</span>',R.feriadosPend.length+' día(s) · '+AC.fmtMin(R.feriadosPend.reduce((s,x)=>s+x.min,0)),'no entra en las horas'):''}
-        ${R.pagadosDia.length?fila('<span style="color:var(--grn)">Pagado aparte el mismo día</span>',R.pagadosDia.length+' día(s) · '+fmt(R.pagadosDia.reduce((s,x)=>s+(+x.monto||0),0)),'no entra en las horas'):''}
-        ${atrasos.length?fila('<span style="color:var(--amb)">Atrasos</span>',atrasos.length,atrasos.reduce((s,x)=>s+x.min,0)+' min en total: '+atrasos.map(x=>x.dia.slice(8)+' ('+x.min+')').join(', ')):''}
-        ${R.compAtraso>0?fila('<span style="color:var(--amb)">Atrasos compensados con suplementarias</span>',AC.fmtMin(R.compAtraso),'pasan a ordinarias, sin recargo'):''}
-        ${faltas.length?fila('<span style="color:var(--red)">Faltas</span>',faltas.length,faltas.map(f=>f.dia.slice(8)).join(', ')):''}
-      </div>
-      ${R.r.anomalias.length?`<div style="font-size:11px;background:var(--abg);color:var(--amb);border-radius:var(--rs);padding:7px 9px;margin-top:6px">${R.r.anomalias.map(a=>`<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px"><span>• ${esc(a.txt)}</span>${a.sinSalida?asistBotonSalida(p.uid,a.ts):''}</div>`).join('')}</div>`:''}
-      ${pago}${det}
-    </div>`;}).join('')+`<div style="font-size:11px;color:var(--text3)">Cálculo: hasta 8 h diarias ordinarias; lo que pasa de 8 h, suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que el exceso del día no pase de la tolerancia configurada (esos minutos no se pagan); ${(ASIST.cfg||{}).descansoExtra===false?'feriados':'días de descanso o feriados'}, 100 %; recargo nocturno de 25 % entre 19:00 y 06:00. Los días marcados «Pagado el mismo día» no entran en el cálculo${(ASIST.cfg||{}).feriadoAparte===true?', ni los feriados de la lista (se pagan aparte)':''}. Sueldo fijo: los minutos de atraso se compensan primero con las suplementarias del periodo y lo que quede se sugiere como descuento (hora = sueldo ÷ 240). Por horas: no hay atrasos ni faltas, se paga solo el tiempo trabajado. En turnos de al menos 4 h 30 min con solo entrada y salida (por horas o sueldo fijo) el cálculo descuenta 30 min de almuerzo, salvo que la entrada sea a las 13:00 o después. Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla. Verifique los criterios con su contador.</div>`;
+  const avisoComp=comp.length?`<div class="card" style="background:var(--rbg);color:var(--red);font-size:12px;margin-bottom:10px">⚠ En este periodo hubo celulares usados por más de una persona: ${comp.map(c=>c.uids.map(u=>esc((ASIST.per[u]||{}).nombre||u)).join(' y ')).join('; ')}.</div>`:'';
+
+  // ── 3 · Tabla maestra ───────────────────────────────────────
+  const num=(v,txt,cls)=>`<td class="as-n${v>0.004?(cls?' '+cls:''):' as-cero'}">${v>0.004?txt:'—'}</td>`;
+  const filas=RS.map((x,i)=>{
+    const {p,R,emp,apr,pagado}=x, t=R.tot;
+    const abierto=asistDetalle===p.uid;
+    const est=R.sinSalida.length||R.feriadosPend.length||R.faltas.length?['Pendiente','var(--abg)','var(--amb)']
+      :!emp?['Sin ficha','var(--rbg)','var(--red)']
+      :pagado?['✓ Pagado','var(--gbg)','var(--grn)']
+      :apr?['✓ Aprobado','var(--gbg)','var(--grn)']:['Por aprobar','var(--bbg)','var(--blu)'];
+    const valor=!emp?'—':emp.modalidad==='hora'
+      ? `<b>${fmt(R.monto)}</b><div style="font-size:9.5px;font-weight:400;color:var(--text3)">por horas</div>`
+      : (R.extraFijo>0||R.descAtrasos>0
+          ? (()=>{const aj=r2(R.extraFijo-R.descAtrasos);
+              return `<b style="color:${aj<0?'var(--red)':'var(--grn)'}">${(aj<0?'−':'+')+fmt(Math.abs(aj))}</b><div style="font-size:9.5px;font-weight:400;color:var(--text3)">ajuste al rol</div>`;})()
+          : '<span class="as-cero">sin ajuste</span>');
+    const valesP=emp?antPendTotal(emp.id):0;
+    const minical='<div style="display:flex;gap:2.5px">'+x.rej.map(d=>{
+      const tt=[d.dia.slice(8)+' '+DOW3[+d.dow]];
+      if(d.esFer) tt.push('feriado');
+      tt.push(d.hor?'horario '+d.hor.ini+'–'+d.hor.fin:'descanso');
+      const ent=d.marcas.find(m=>m.tipo==='entrada'||m.tipo==='regreso');
+      const sal=[...d.marcas].reverse().find(m=>m.tipo==='salida');
+      if(ent) tt.push('marcó '+AC.horaDe(ent.ts)+(sal?'–'+AC.horaDe(sal.ts):'–?'));
+      if(d.c) tt.push(AC.fmtMin(d.c.total)+' pagables de '+AC.fmtMin(d.pactada));
+      if(d.atraso) tt.push('ATRASO '+d.atraso+' min');
+      if(d.anticipada) tt.push('salió '+d.anticipada+' min antes');
+      if(d.noLab) tt.push('tiempo no laborado '+d.noLab+' min');
+      if(d.c&&d.c.tol>0) tt.push(Math.round(d.c.tol)+' min de más tolerados');
+      if(d.alm) tt.push('almuerzo automático 30 min');
+      if(d.falta) tt.push('FALTA de día completo');
+      if(d.sinSalida) tt.push('sin marca de salida');
+      if(d.pagado) tt.push('pagado el mismo día '+fmt(d.pagado.monto));
+      if(d.ferPend) tt.push('feriado trabajado, pago sin registrar');
+      return `<div class="as-mc as-${asistClaseDia(d)}" title="${esc(tt.join(' · '))}"><span>${d.dia.slice(8)}</span></div>`;
+    }).join('')+'</div>';
+    return `<tr class="as-fila${abierto?' as-abierta':''}" data-apdet="${esc(p.uid)}">
+      <td><div style="font-weight:700;font-size:13.5px;line-height:1.2">${esc(p.nombre||'—')}${p.activo!==true?' <span class="badge" style="font-size:9px">inactivo</span>':''}
+        <div style="font-weight:400;font-size:10.5px;color:var(--text3)">${emp?esc(emp.cargo||'—')+' · '+(emp.modalidad==='hora'?'por horas '+fmt(R.tarifa)+'/h':'sueldo fijo '+fmt(emp.sueldo||0)):'<span style="color:var(--amb)">sin ficha de Nómina</span>'}</div></div></td>
+      <td>${minical}</td>
+      <td class="as-n as-sep${R.minAtraso?'':' as-cero'}">${R.minAtraso
+        ?`<div class="as-min">${R.minAtraso} min</div><div class="as-det-dias">${R.atrasos.map(a=>'<span>'+a.dia.slice(8)+'</span>·<b>'+a.min+'′</b>').join('&nbsp; ')}</div>`
+        :'sin atrasos'}</td>
+      <td class="as-n${R.minNoLab?'':' as-cero'}">${R.minNoLab
+        ?`<div class="as-min as-red">${R.minNoLab} min</div><div class="as-det-dias">${R.diasNoLab.map(d=>'<span>'+d.dia.slice(8)+'</span>·<b>'+d.min+'′</b>').join('&nbsp; ')}</div>`
+        :'—'}</td>
+      ${num(t.total,AC.fmtMin(t.total),'as-sep')}
+      <td class="as-n as-opt${t.noc>0.004?'':' as-cero'}">${t.noc>0.004?AC.fmtMin(t.noc):'—'}</td>
+      ${num(t.sup50+t.sup100,AC.fmtMin(t.sup50+t.sup100),'as-blu')}
+      <td class="as-n as-opt${t.ext>0.004?'':' as-cero'}">${t.ext>0.004?AC.fmtMin(t.ext):'—'}</td>
+      <td class="as-n${R.descTotal?' as-red':' as-cero'}">${R.descTotal
+        ?`<div class="as-min as-red">−${fmt(R.descTotal)}</div>${R.valorFaltas>0?`<div class="as-det-dias">${R.descAtrasos>0?'no lab. '+fmt(R.descAtrasos)+' + ':''}${R.faltas.length} falta(s) ${fmt(R.valorFaltas)}</div>`:''}`
+        :(emp&&emp.modalidad==='hora'?'<span style="font-size:9.5px">no aplica</span>':'—')}</td>
+      <td class="as-n as-sep">${valor}</td>
+      <td class="as-n${valesP>0.004?' as-red':' as-cero'}">${valesP>0.004?'−'+fmt(valesP):'—'}</td>
+      <td><span class="badge" style="background:${est[1]};color:${est[2]}">${est[0]}</span></td>
+    </tr>${abierto?`<tr class="as-det"><td colspan="12">${rAsistDetalle(x,desde,hasta)}</td></tr>`:''}`;
+  }).join('');
+
+  const tabla=`<div style="overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2)">
+    <table class="as-tabla"><thead><tr>
+      <th class="as-l">Trabajador</th><th class="as-l">Periodo (${desde.slice(8)} → ${hasta.slice(8)})</th>
+      <th class="as-sep">Atrasos</th><th>No laborado</th>
+      <th class="as-sep">Pagables</th><th class="as-opt">Noct.</th><th>Supl.</th><th class="as-opt">Extraord.</th>
+      <th>Descuento</th><th class="as-sep">Valor</th><th>Vales pend.</th><th class="as-l">Estado</th>
+    </tr></thead><tbody>${filas}</tbody></table></div>
+    <div style="display:flex;gap:13px;flex-wrap:wrap;font-size:11px;color:var(--text2);margin:9px 0 0;align-items:center">
+      ${ASIST_LEYENDA.map(([c,l])=>`<span><i class="as-mc as-${c}" style="width:11px;height:11px;display:inline-block;vertical-align:-1px;margin-right:4px"></i>${l}</span>`).join('')}
+      <span style="color:var(--text3)">· toca una fila para ver día por día</span></div>`;
+
+  const nota=`<details style="margin-top:12px"><summary style="font-size:11px;color:var(--text3);cursor:pointer">Cómo se calcula</summary>
+    <div style="font-size:11px;color:var(--text3);line-height:1.55;padding-top:5px">
+    Jornada pactada: la permanencia del horario menos el almuerzo, con tope de 8 h.
+    Hasta 8 h diarias son ordinarias; el exceso es suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que no pase de la tolerancia de ${cfgV.tolSup} min por día.
+    ${cfgV.descansoExtra===false?'Feriados':'Días de descanso o feriados'}, 100 %. Recargo nocturno del 25 % entre 19:00 y 06:00.
+    En turnos de 4 h 30 o más con solo entrada y salida se descuentan 30 min de almuerzo, salvo que la entrada sea a las 13:00 o después.
+    Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla.
+    Los días «pagado el mismo día» no entran en el cálculo${cfgV.feriadoAparte===true?', ni los feriados de la lista':''}.
+    Atrasos: sin tolerancia, en minutos completos, para todo el personal.
+    Tiempo no laborado: lo que faltó para la jornada de cada día trabajado, por llegar tarde o salir antes. Solo descuenta en sueldo fijo (hora = sueldo ÷ 240).
+    Faltas de día completo: se descuentan al rol, a razón de las jornadas configuradas (hoy ${cfgV.faltaJornadas}). Una falta imputada a vacaciones a pedido del trabajador deja de contar como falta.</div></details>`;
+
+  return cab+panel+semaforo+pendientes+ferBanner+rAsistAlmuerzos(almuerzos)+avisoComp+tabla+nota;
+}
+
+// ── Detalle de una persona: una línea de tiempo por día ──────
+function rAsistDetalle(x,desde,hasta){
+  const {p,R,emp,apr,pagado}=x;
+  const ejes=[6,9,12,15,18,21,24].map(h=>`<span style="left:${asistPx(h*60)}%">${h}:00</span>`).join('');
+  const filas=x.rej.map(d=>{
+    if(!d.marcas.length&&!d.hor) return '';
+    let P='';
+    if(d.hor){const a=AC.msDeHora(d.dia,d.hor.ini),b=AC.msDeHora(d.dia,d.hor.fin),ma=asistMinDia(a,d.dia),mb=asistMinDia(b,d.dia);
+      P+=`<div class="as-hor" style="left:${asistPx(ma)}%;width:${asistAncho(ma,mb)}%" title="Horario pactado ${d.hor.ini}–${d.hor.fin} · jornada de ${AC.fmtMin(d.pactada)} de trabajo"></div>`;}
+    const ent=d.marcas.find(m=>m.tipo==='entrada'||m.tipo==='regreso');
+    if(d.atraso>0&&d.hor&&ent){const ma=asistMinDia(AC.msDeHora(d.dia,d.hor.ini),d.dia),mb=asistMinDia(ent.ts,d.dia);
+      P+=`<div class="as-blq as-tarde" style="left:${asistPx(ma)}%;width:${asistAncho(ma,mb)}%" title="ATRASO de ${d.atraso} min — entró ${AC.horaDe(ent.ts)}, horario ${d.hor.ini}"></div>`;}
+    const sal=[...d.marcas].reverse().find(m=>m.tipo==='salida');
+    if(d.anticipada>0&&d.hor&&sal){const ma=asistMinDia(sal.ts,d.dia),mb=asistMinDia(AC.msDeHora(d.dia,d.hor.fin),d.dia);
+      P+=`<div class="as-blq as-tarde" style="left:${asistPx(ma)}%;width:${asistAncho(ma,mb)}%" title="Salió ${d.anticipada} min antes de ${d.hor.fin}"></div>`;}
+    for(const b of asistPintarTramos(d.tramos,d.dia,d.c?!!d.c.extra:(d.esFer||!d.hor)))
+      P+=`<div class="as-blq as-${b.t}" style="left:${asistPx(b.a)}%;width:${asistAncho(b.a,b.b)}%" title="${asistHHMM(b.a)}–${asistHHMM(b.b)} · ${ASIST_TBLQ[b.t]}"></div>`;
+    if(d.alm){const ma=asistMinDia(d.alm.ini,d.dia),mb=asistMinDia(d.alm.fin,d.dia);
+      P+=`<div class="as-blq as-alm" style="left:${asistPx(ma)}%;width:${asistAncho(ma,mb)}%" title="Almuerzo automático de 30 min (no se paga)"></div>`;}
+    if(d.sinSalida){const ma=asistMinDia(d.sinSalida.ts,d.dia);
+      P+=`<div class="as-blq as-ss" style="left:${asistPx(ma)}%;width:${asistAncho(ma,ASIST_T1)}%" title="Sin marca de salida"></div>`;}
+    // Línea en el momento en que esa persona completa su jornada contando desde
+    // su entrada REAL: si el color termina antes, ahí se ve el tiempo no laborado.
+    if(d.hor&&ent&&!d.sinSalida&&!d.esFer){const o=asistMinDia(ent.ts,d.dia)+d.pactada+(d.alm?ASIST_ALMUERZO_MIN:0);
+      P+=`<div class="as-ocho" style="left:${asistPx(o)}%" title="Completa su jornada a las ${asistHHMM(o)} (entró ${AC.horaDe(ent.ts)} + ${AC.fmtMin(d.pactada)}${d.alm?' + 30 min de almuerzo':''}). Si el color termina antes, falta jornada."></div>`;}
+    const z=[];
+    if(d.c) z.push('<b>'+AC.fmtMin(d.c.total)+'</b>');
+    else if(d.aparte&&d.minAparte) z.push('<b>'+AC.fmtMin(d.minAparte)+'</b> <span style="color:var(--text3)">trabajadas</span>');
+    if(d.atraso) z.push('<span class="as-amb">atraso '+d.atraso+'′</span>');
+    if(d.anticipada) z.push('<span class="as-amb">salió '+d.anticipada+'′ antes</span>');
+    if(d.noLab) z.push('<span class="as-red">−'+d.noLab+'′ de jornada</span>');
+    if(d.c&&d.c.sup50+d.c.sup100>0) z.push('<span class="as-blu">supl. '+AC.fmtMin(d.c.sup50+d.c.sup100)+'</span>');
+    if(d.c&&d.c.ext>0) z.push('<span class="as-vio">extr. '+AC.fmtMin(d.c.ext)+'</span>');
+    if(d.c&&d.c.noc>0) z.push('<span style="color:var(--text3)">noct. '+AC.fmtMin(d.c.noc)+'</span>');
+    if(d.c&&d.c.tol>0) z.push('<span style="color:var(--text3)" title="Exceso dentro de la tolerancia: no se paga">+'+Math.round(d.c.tol)+'′ tol.</span>');
+    if(d.pagado) z.push('<span class="as-vio">pagado aparte '+fmt(d.pagado.monto)+'</span>');
+    if(d.ferPend) z.push('<span class="as-amb">feriado, pago sin registrar</span>');
+    if(d.falta) z.push('<span class="as-red">FALTA</span>');
+    if(d.imputada) z.push('<span class="as-blu">vacaciones</span>');
+    if(d.sinSalida) z.push('<span class="as-red">sin salida</span>');
+    // Acciones y avisos del día
+    const acc=[];
+    if(!pagado&&d.sinSalida) acc.push(asistBotonSalida(p.uid,d.sinSalida.ts));
+    if(!pagado&&d.ferPend) acc.push(`<button class="btn btn-acc btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia="${esc(p.uid)}" data-dia="${d.dia}" data-min="${(R.feriadosPend.find(f=>f.dia===d.dia)||{}).min||0}">💵 Registrar pago</button>`);
+    if(!pagado&&d.pagado) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia-quitar="${esc(d.pagado.id)}">Quitar pago aparte</button>`);
+    if(!pagado&&d.c&&!d.aparte) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia="${esc(p.uid)}" data-dia="${d.dia}" data-min="${d.c.total}">💵 Pagado el mismo día</button>`);
+    if(!pagado&&d.falta&&emp) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-vacfalta="${esc(p.uid)}" data-dia="${d.dia}">🌴 Imputar a vacaciones</button>`);
+    if(!pagado&&(d.alm||d.almTrabajado)) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-alm-ex="${esc(p.uid)}" data-dia="${d.dia}">${d.almTrabajado?'Restaurar almuerzo automático':'Contar los 30 min como trabajados'}</button>`);
+    const notas=[];
+    if(d.sinSalida) notas.push(esc(d.sinSalida.txt));
+    if(d.imputada) notas.push('Imputada a vacaciones a pedido del trabajador: se le paga el día y consume 1 día de su saldo');
+    if(d.falta) notas.push('Falta: sin marcas · día completo sin trabajar'+(R.valorFaltas?' · se descuenta '+fmt(r2(R.valorFaltas/Math.max(1,R.faltas.length)))+' ('+R.faltaFactor+' jornada(s))':''));
+    if(d.pagado) notas.push('Pagado el mismo día '+fmt(d.pagado.monto)+(d.pagado.nota?' · '+esc(d.pagado.nota):'')+' · registró '+esc(d.pagado.resp||'')+' · fuera del cálculo');
+    if(d.ferPend) notas.push('Feriado trabajado: sus horas no suman y el pago aún no se registra');
+    if(d.alm) notas.push(ASIST_ALMUERZO_AUTO_TXT);
+    if(d.almTrabajado) notas.push('Almuerzo trabajado: los 30 min cuentan como trabajados');
+    return `<div class="as-dia">
+      <div class="as-dlab">${d.dia.slice(8)} ${MES3[+d.dia.slice(5,7)-1]}<small>${DOW3[+d.dow]}${d.esFer?' · feriado':''}</small></div>
+      <div class="as-pista">${P}</div>
+      <div class="as-dnum">${z.join(' · ')||'<span style="color:var(--text3)">descanso</span>'}</div>
+    </div>${notas.length||acc.length?`<div class="as-nota">${notas.map(n=>'<span>• '+n+'</span>').join(' ')}${acc.length?'<span style="display:inline-flex;gap:5px;flex-wrap:wrap;margin-left:4px">'+acc.join('')+'</span>':''}</div>`:''}
+      ${d.marcas.length?`<details class="as-marcas"><summary>Marcas del ${d.dia.slice(8)} (${d.marcas.length})</summary>${d.marcas.map(m=>asistMarcaFila(m,true)).join('')}</details>`:''}`;
+  }).join('');
+
+  // Resumen de puntualidad y acción de aprobación
+  const pact=x.rej.filter(d=>d.pactada>0&&!d.aparte).reduce((s,d)=>s+d.pactada,0);
+  const chip=(l,v,col,det)=>`<span class="as-chip"${det?' title="'+esc(det)+'"':''}><span>${l}</span><b${col?' style="color:'+col+'"':''}>${v}</b>${det?'<i>'+esc(det)+'</i>':''}</span>`;
+  const resumenPunt=`<div class="as-tira">
+    ${chip('Atrasos',R.minAtraso+' min','var(--amb)',R.atrasos.length?R.atrasos.map(a=>a.dia.slice(8)+': '+a.min+' min').join(' · '):'')}
+    ${chip('No laborado',R.minNoLab+' min','var(--red)',R.diasNoLab.length?R.diasNoLab.map(d=>d.dia.slice(8)+': '+d.min+' min').join(' · '):'')}
+    ${R.anticipadas.length?chip('Salió antes',R.anticipadas.length+' día(s)','var(--amb)',R.anticipadas.map(a=>a.dia.slice(8)+': '+a.min+' min').join(' · ')):''}
+    ${R.faltasImputadas.length?chip('A vacaciones',R.faltasImputadas.length,'var(--blu)',R.faltasImputadas.map(f=>f.dia.slice(8)).join(' · ')):''}
+    ${R.faltas.length?chip('Faltas',R.faltas.length,'var(--red)',R.faltas.map(f=>f.dia.slice(8)).join(' · ')+(R.valorFaltas?' · '+fmt(R.valorFaltas):'')):''}
+    ${chip('Descuento al rol',emp&&emp.modalidad==='hora'?'no aplica':fmt(R.descTotal),R.descTotal?'var(--red)':'',
+      emp&&emp.modalidad==='hora'?'por horas: ese tiempo no se paga'
+      :(R.valorFaltas>0?'no laborado '+fmt(R.descAtrasos)+' + '+R.faltas.length+' falta(s) '+fmt(R.valorFaltas):''))}
+  </div>`;
+
+  let pago='';
+  if(!emp) pago='<div style="font-size:11.5px;color:var(--amb);margin-top:8px">Sin ficha de Nómina vinculada. Vincúlela en la pestaña <b>Personal</b> para calcular su pago.</div>';
+  else if(emp.modalidad==='hora') pago=`<div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--border);padding-top:7px;margin-top:8px"><span>A pagar por horas (${fmt(R.tarifa)}/h)</span><span class="as-n">${fmt(R.monto)}</span></div>
+    ${apr?`<div style="font-size:11px;color:var(--grn);margin-top:4px">✓ Aprobado ${fmt(apr.monto)} el ${new Date(apr.fecha).toLocaleString('es-EC')} por ${esc(apr.resp||'')}${Math.abs(apr.monto-R.monto)>0.005?` <b style="color:var(--amb)">· el cálculo actual da ${fmt(R.monto)}: vuelva a aprobar</b>`:''}</div>`:''}
+    ${pagado?'<div style="font-size:11px;color:var(--text3);margin-top:4px">Periodo ya pagado en Nómina.</div>'
+      :`<button class="btn btn-acc btn-sm" style="margin-top:8px" data-apaprobar="${esc(p.uid)}">${apr?'Volver a aprobar':'Aprobar horas para la Nómina'}</button>`}`;
+  else pago=`<div style="border-top:1px solid var(--border);padding-top:7px;margin-top:8px">
+    <div style="font-size:11.5px;color:var(--text2)"><b>Sueldo fijo.</b> ${R.extraFijo>0?'Suplementarias y extraordinarias: <b>'+fmt(R.extraFijo)+'</b> (hora = sueldo ÷ 240).':'Sin suplementarias ni extraordinarias por pagar.'}
+    ${R.descAtrasos>0?' Descuento por tiempo no laborado: <b class="as-red">'+fmt(R.descAtrasos)+'</b>.':''}</div>
+    ${apr?`<div style="font-size:11px;color:var(--grn);margin-top:4px">✓ Control aprobado el ${new Date(apr.fecha).toLocaleString('es-EC')} por ${esc(apr.resp||'')} · extra ${fmt(apr.extraFijo||0)}, descuento ${fmt(apr.descuento||0)}${Math.abs((apr.extraFijo||0)-R.extraFijo)>0.005||Math.abs((apr.descuento||0)-R.descAtrasos)>0.005?' <b style="color:var(--amb)">· el cálculo actual cambió: vuelva a aprobar</b>':''}</div>`:''}
+    ${pagado?'<div style="font-size:11px;color:var(--text3);margin-top:4px">Periodo ya pagado en Nómina.</div>'
+      :`<button class="btn ${apr?'btn-g':'btn-acc'} btn-sm" style="margin-top:8px" data-apaprobar="${esc(p.uid)}">${apr?'Volver a aprobar el control':'Aprobar control para la Nómina'}</button>
+         <div style="font-size:10.5px;color:var(--text3);margin-top:4px">Al aprobar, el extra y el descuento quedan precargados en Nómina → Pagar nómina.</div>`}</div>`;
+
+  return `<div class="card" style="margin:4px 0 6px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:7px">
+      <b style="font-size:13px">Jornadas de ${esc(p.nombre||'')}</b>
+      <span style="font-size:10.5px;color:var(--text3)">fondo blanco = horario pactado · línea ⌇ = cuándo completa su jornada contando desde su entrada real ·
+      <span class="as-sw as-ord"></span> ordinarias <span class="as-sw as-sup"></span> suplementarias
+      <span class="as-sw as-ext"></span> extraordinarias <span class="as-sw as-tarde"></span> atraso / salida anticipada
+      <span class="as-sw as-alm"></span> almuerzo</span>
+    </div>
+    <div class="as-ejes"><div></div><div class="as-e">${ejes}</div><div></div></div>
+    ${filas||'<div style="font-size:11.5px;color:var(--text3)">Sin marcas en el periodo.</div>'}
+    ${resumenPunt}${pago}
+  </div>`;
 }
 const DIAS_SEM=[['1','Lunes'],['2','Martes'],['3','Miércoles'],['4','Jueves'],['5','Viernes'],['6','Sábado'],['0','Domingo']];
 function rAsistPersonal(){
@@ -10311,6 +10961,7 @@ function rAsistConfig(){
       <div class="fg"><label>Aviso si no regresa del permiso tras (min)</label><input id="ag-tolr" type="number" min="0" max="120" value="${c.tolRetorno}"></div>
       <div class="fg"><label>Aviso de pausa larga (min)</label><input id="ag-pmax" type="number" min="10" max="240" value="${c.pausaMax}"></div>
       <div class="fg"><label>Tolerancia de horas suplementarias (min por día)</label><input id="ag-tolsup" type="number" min="0" max="60" value="${c.tolSup}"><div style="font-size:10px;color:var(--text3);margin-top:2px">Si el día pasa de 8 h por hasta estos minutos, no es suplementario y no se paga. 0 = sin tolerancia.</div></div>
+      <div class="fg"><label>Falta injustificada: jornadas a descontar</label><input id="ag-faltaj" type="number" min="0" max="2" step="0.5" value="${c.faltaJornadas}"><div style="font-size:10px;color:var(--text3);margin-top:2px">1 = solo el día no trabajado. 2 = el día más el descanso proporcional de la semana integral, que es lo que permite el art. 54 del Código del Trabajo. Confírmelo con su contador. Solo aplica a sueldo fijo: en el personal por horas la falta ya no se paga.</div></div>
       <div class="fg"><label>Monto habitual de un día pagado aparte ($)</label><input id="ag-montodia" type="number" min="0" step="0.01" value="${c.montoDiaPagado??30}"><div style="font-size:10px;color:var(--text3);margin-top:2px">Valor sugerido al marcar un día «Pagado el mismo día» (p. ej. feriado).</div></div>
     </div>
     <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:6px 0"><input type="checkbox" id="ag-noc" ${c.nocturno!==false?'checked':''}> Recargo nocturno de 25 % (19:00 a 06:00)</label>
@@ -10612,6 +11263,30 @@ function attachAsist(){
     try{ await sNOM(); bitacora('asistencia_dia_pagado_quitado',{accion:'Quitó «pagado el mismo día» del '+x.dia+' de '+((emp&&emp.nombre)||'')+' ('+fmt(x.monto)+')',empleado:(emp&&emp.nombre)||'',dia:x.dia}); asistPerData.clave=''; render(); }
     catch(err){ NOM.diasPagados=antes; NOM.anticipos=antesAnt; avisoError(msgError(err,'quitar el día pagado')); }
   }));
+  qa('[data-ap-vacfalta]').forEach(b=>b.addEventListener('click',async()=>{
+    const uid=b.dataset.apVacfalta, dia=b.dataset.dia;
+    const persona=ASIST.per[uid]||{}, emp=asistEmpDe(persona);
+    if(!emp){alert('Esta persona no tiene ficha de Nómina vinculada.');return;}
+    if(pagoDePeriodo(emp.id,asistPerMes,asistPerQ)){alert('Este periodo ya se pagó en Nómina.');return;}
+    if((NOM.vacaciones||[]).some(v=>v.empId===emp.id&&(v.diaFalta===dia||(dia>=v.desde&&dia<=v.hasta)))){
+      alert('Ese día ya está registrado en vacaciones.');return;}
+    const sal=vacSaldo(emp);
+    const sol=(prompt('Imputar la falta del '+dia+' a las vacaciones de '+emp.nombre+
+      '\n\nSolo procede a PEDIDO DEL TRABAJADOR: así el día se le paga y consume 1 día de su saldo, en lugar de descontarle la jornada.\n'+
+      'Saldo actual: '+sal.saldo+' día(s).\n\nEscriba la solicitud o la referencia del documento:','')||'').trim().slice(0,160);
+    if(!sol){alert('Sin la solicitud del trabajador no se puede imputar. Si no la hay, la falta sigue siendo falta.');return;}
+    if(sal.saldo<1-0.005&&!confirm('El saldo de vacaciones es de '+sal.saldo+' día(s): quedará en '+r2(sal.saldo-1)+'.\n¿Registrar igual?'))return;
+    const reg={id:'vc'+Date.now(),empId:emp.id,uid,desde:dia,hasta:dia,dias:1,tipo:'imputada',
+      valor:0,solicitud:sol,nota:'Falta del '+dia+' imputada a vacaciones',diaFalta:dia,
+      fecha:localISO(),resp:turnoUser,respAuth:authUser()};
+    const antes=NOM.vacaciones||[];
+    NOM.vacaciones=antes.concat([reg]);
+    try{ await sNOM();
+      bitacora('vacaciones_falta_imputada',{accion:'Imputó a vacaciones la falta del '+dia+' de '+emp.nombre+' a pedido del trabajador: «'+sol+'»',empleado:emp.nombre,dia});
+      asistPerData.clave=''; render();
+      alert('Listo. El '+dia+' deja de contar como falta y consume 1 día del saldo de vacaciones de '+emp.nombre+'.\nSaldo: '+r2(sal.saldo-1)+' día(s).'); }
+    catch(err){ NOM.vacaciones=antes; avisoError(msgError(err,'imputar la falta a vacaciones')); }
+  }));
   qa('[data-ap-alm-ex]').forEach(b=>b.addEventListener('click',async()=>{
     const uid=b.dataset.apAlmEx, dia=b.dataset.dia, persona=ASIST.per[uid], emp=asistEmpDe(persona);
     if(!emp||pagoDePeriodo(emp.id,asistPerMes,asistPerQ)) return;
@@ -10692,7 +11367,8 @@ function attachAsist(){
       tolEntrada:Math.max(0,+q('#ag-tole').value||0),tolRetorno:Math.max(0,+q('#ag-tolr').value||0),pausaMax:Math.max(10,+q('#ag-pmax').value||60),
       nocturno:q('#ag-noc').checked,descansoExtra:q('#ag-desc').checked,feriados:[...new Set(fer)].sort(),wifiUrl,
       feriadoAparte:!!q('#ag-feraparte')?.checked,
-      tolSup:Math.min(60,Math.max(0,Math.round(+q('#ag-tolsup').value||0))),montoDiaPagado:Math.max(0,Math.round((+q('#ag-montodia').value||0)*100)/100),
+      tolSup:Math.min(60,Math.max(0,Math.round(+q('#ag-tolsup').value||0))),
+      faltaJornadas:Math.min(2,Math.max(0,Math.round((+q('#ag-faltaj')?.value||1)*2)/2)),montoDiaPagado:Math.max(0,Math.round((+q('#ag-montodia').value||0)*100)/100),
       por:auth.currentUser.uid,actualizado:serverTimestamp()},AC.cajaGeocerca(lat,radio));
     const antes=ASIST.cfg||{};
     try{
@@ -10758,29 +11434,43 @@ async function asistCrearCuenta(btn){
 async function asistAprobar(uid){
   const p=Object.assign({uid},ASIST.per[uid]||{}); const {desde,hasta}=asistRango(asistPerMes,asistPerQ);
   const R=asistResumen(p,asistPerData.marcas||[],desde,hasta), e=R.emp;
-  if(!e||e.modalidad!=='hora'){alert('Solo se aprueban horas de empleados que cobran por hora.');return;}
-  if(!(R.tarifa>0)){alert('Falta la tarifa por hora de '+e.nombre+' (Nómina → Empleados).');return;}
+  if(!e){alert('Esta persona no tiene ficha de Nómina vinculada.');return;}
+  const porHora=e.modalidad==='hora';
+  if(!(R.tarifa>0)){alert(porHora?'Falta la tarifa por hora de '+e.nombre+' (Nómina → Empleados).':'Falta el sueldo de '+e.nombre+' (Nómina → Empleados).');return;}
   if(pagoDePeriodo(e.id,asistPerMes,asistPerQ)){alert('Este periodo ya se pagó.');return;}
   if(hasta>=today()&&!confirm('El periodo aún no termina (hasta '+hasta+'). ¿Aprobar las horas registradas hasta ahora?'))return;
   if(R.feriadosPend.length&&!confirm('Feriado(s) trabajado(s) sin pago registrado: '+R.feriadosPend.map(x=>x.dia).join(', ')+'.\nEsas horas NO entran en este cálculo (se pagan aparte). Si ya pagó, regístrelo con «💵 Registrar pago» para que salga en el rol.\n\n¿Aprobar igual?'))return;
   if(R.sinSalida.length&&!confirm('Hay '+R.sinSalida.length+' turno(s) sin marca de salida que NO se pagarán:\n'+R.sinSalida.map(a=>'• '+a.txt).join('\n')+'\n\nSi la persona sí trabajó, registre la salida antes de aprobar. ¿Aprobar igual?'))return;
   const t=R.tot;
-  let msg='Aprobar horas de '+e.nombre+'\n'+perLabel(asistPerMes,asistPerQ)+'\n\n';
-  msg+='Horas trabajadas: '+AC.fmtMin(t.total)+'\nTarifa: '+fmt(R.tarifa)+' por hora\n';
+  let msg=(porHora?'Aprobar horas de ':'Aprobar el control de horas de ')+e.nombre+'\n'+perLabel(asistPerMes,asistPerQ)+'\n\n';
+  msg+='Horas trabajadas: '+AC.fmtMin(t.total)+'\n'+(porHora?'Tarifa: '+fmt(R.tarifa)+' por hora\n':'Sueldo fijo · hora de referencia: '+fmt(R.tarifa)+' (sueldo ÷ 240)\n');
   if(R.almuerzosAuto.size) msg+='Almuerzos automáticos descontados: '+AC.fmtMin(R.almuerzosAuto.size*ASIST_ALMUERZO_MIN)+'\n';
   if(t.noc) msg+='Nocturnas (+25%): '+AC.fmtMin(t.noc)+'\n';
   if(t.sup50+t.sup100) msg+='Suplementarias: '+AC.fmtMin(t.sup50+t.sup100)+'\n';
   if(t.ext) msg+='Extraordinarias: '+AC.fmtMin(t.ext)+'\n';
   if(t.tol) msg+='Minutos de más tolerados (no se pagan): '+AC.fmtMin(t.tol)+'\n';
-  if(R.minAtraso) msg+='Atrasos: '+R.minAtraso+' min'+(R.compAtraso?' ('+R.compAtraso+' compensados con suplementarias)':'')+'\n';
+  if(R.minAtraso) msg+='Atrasos: '+R.minAtraso+' min en '+R.atrasos.length+' día(s)\n';
+  if(R.anticipadas.length) msg+='Salidas anticipadas: '+R.anticipadas.length+'\n';
+  if(R.minNoLab) msg+='Tiempo no laborado: '+R.minNoLab+' min (por horas no se descuenta: ese tiempo ya no se paga)\n';
+  if(R.faltas.length) msg+='Faltas de día completo: '+R.faltas.map(f=>f.dia.slice(8)).join(', ')+'\n';
   if(R.pagadosDia.length) msg+='Días pagados aparte el mismo día (fuera del cálculo): '+R.pagadosDia.map(x=>x.dia.slice(8)+' '+fmt(x.monto)).join(', ')+'\n';
-  msg+='─────────────\nMONTO: '+fmt(R.monto)+'\n\nQuedará disponible en Nómina → Pagar nómina.';
+  msg+='─────────────\n';
+  if(porHora) msg+='MONTO: '+fmt(R.monto)+'\n\nQuedará disponible en Nómina → Pagar nómina.';
+  else{
+    if(R.extraFijo>0) msg+='Suplementarias y extraordinarias: +'+fmt(R.extraFijo)+'\n';
+    if(R.descAtrasos>0) msg+='Descuento por tiempo no laborado: -'+fmt(R.descAtrasos)+'\n';
+    if(R.valorFaltas>0) msg+='Descuento por '+R.faltas.length+' falta(s) injustificada(s): -'+fmt(R.valorFaltas)+' ('+R.faltaFactor+' jornada(s) cada una)\n';
+    msg+='\nEl sueldo no cambia. Estos dos valores quedarán PRECARGADOS en\nNómina → Pagar nómina («Bono / extra» y «Otros descuentos»),\npara que no haya que teclearlos a mano.';
+  }
   if(!confirm(msg))return;
   const reg={id:perId(asistPerMes,asistPerQ)+'_'+e.id,empId:e.id,uid,periodoId:perId(asistPerMes,asistPerQ),desde,hasta,
-    min:{total:t.total,ord:t.ord,noc:t.noc,sup50:t.sup50,sup100:t.sup100,ext:t.ext},tarifa:R.tarifa,monto:R.monto,
-    almuerzosAuto:[...R.almuerzosAuto.keys()],diasPagados:R.pagadosDia.map(x=>({dia:x.dia,monto:x.monto})),minTolerados:t.tol||0,minAtraso:R.minAtraso||0,compAtraso:R.compAtraso||0,marcas:R.ms.length,sinSalida:R.sinSalida.length,fecha:localISO(),resp:turnoUser,respAuth:authUser()};
+    modalidad:e.modalidad||'fijo',
+    min:{total:t.total,ord:t.ord,noc:t.noc,sup50:t.sup50,sup100:t.sup100,ext:t.ext},tarifa:R.tarifa,
+    monto:porHora?R.monto:0, extraFijo:R.extraFijo||0, descuento:R.descAtrasos||0,
+    valorFaltas:R.valorFaltas||0, faltaFactor:R.faltaFactor, nFaltas:R.faltas.length, descTotal:R.descTotal||0,
+    almuerzosAuto:[...R.almuerzosAuto.keys()],diasPagados:R.pagadosDia.map(x=>({dia:x.dia,monto:x.monto})),minTolerados:t.tol||0,minAtraso:R.minAtraso||0,compAtraso:0,minNoLab:R.minNoLab||0,faltas:R.faltas.map(f=>f.dia),anticipadas:R.anticipadas.length,marcas:R.ms.length,sinSalida:R.sinSalida.length,fecha:localISO(),resp:turnoUser,respAuth:authUser()};
   NOM.horas=(NOM.horas||[]).filter(h=>h.id!==reg.id); NOM.horas.push(reg);
-  try{ await sNOM(); bitacora('asistencia_horas_aprobadas',{accion:'Aprobó '+AC.fmtMin(t.total)+' = '+fmt(R.monto)+' de '+e.nombre+' · '+perLabel(asistPerMes,asistPerQ),empleado:e.nombre,monto:R.monto}); render(); }
+  try{ await sNOM(); bitacora('asistencia_horas_aprobadas',{accion:'Aprobó '+AC.fmtMin(t.total)+(porHora?' = '+fmt(R.monto):' (sueldo fijo · extra '+fmt(R.extraFijo)+', descuento '+fmt(R.descAtrasos)+')')+' de '+e.nombre+' · '+perLabel(asistPerMes,asistPerQ),empleado:e.nombre,monto:porHora?R.monto:0}); render(); }
   catch(err){ avisoError(msgError(err,'aprobar las horas')); }
 }
 function asistFilasPeriodo(){
@@ -10788,15 +11478,19 @@ function asistFilasPeriodo(){
   for(const [uid,p0] of Object.entries(ASIST.per)){
     const p=Object.assign({uid},p0), R=asistResumen(p,asistPerData.marcas||[],desde,hasta);
     if(!R.ms.length&&p.activo!==true) continue;
+    const atrD=new Map((R.atrasos||[]).map(x=>[x.dia,x.min]));
+    const defD=new Map((R.diasNoLab||[]).map(x=>[x.dia,x.min]));
     for(const d of Object.values(R.dias)){
       const md=R.r.marcas.filter(m=>AC.diaDe(m.ts)===d.dia);
       filas.push({nombre:p.nombre||'',dia:d.dia,marcas:md.map(m=>AC.horaDe(m.ts)+' '+AC.TIPO_TXT[m.tipo]+(m.origen==='admin'?' (adm: '+(m.motivo||'')+')':m.origen==='ubicacion'?' (por ubicación)':'')+(m.tipo==='permiso'?' ['+(m.motivo||'')+']':'')).join(' | '),
+        pactada:AC.jornadaPactada(d.dia,p.horario||{},Object.assign({},AC.CFG_DEF,ASIST.cfg||{})),
+        atraso:atrD.get(d.dia)||0, noLab:defD.get(d.dia)||0,
         total:d.total,ord:d.ord,noc:d.noc,sup:d.sup50+d.sup100,ext:d.ext,obs:R.punt.filter(x=>x.dia===d.dia).map(x=>x.txt).concat(R.r.anomalias.filter(a=>AC.diaDe(a.ts)===d.dia).map(a=>a.txt),R.almuerzosAuto.has(d.dia)?[ASIST_ALMUERZO_AUTO_TXT]:[]).join('; ')});
     }
-    R.feriadosPend.forEach(x=>filas.push({nombre:p.nombre||'',dia:x.dia,marcas:R.r.marcas.filter(m=>AC.diaDe(m.ts)===x.dia).map(m=>AC.horaDe(m.ts)+' '+AC.TIPO_TXT[m.tipo]).join(' | '),total:0,ord:0,noc:0,sup:0,ext:0,obs:'Feriado trabajado ('+AC.fmtMin(x.min)+'), se paga aparte: pago aún no registrado'}));
-    R.pagadosDia.forEach(x=>filas.push({nombre:p.nombre||'',dia:x.dia,marcas:R.r.marcas.filter(m=>AC.diaDe(m.ts)===x.dia).map(m=>AC.horaDe(m.ts)+' '+AC.TIPO_TXT[m.tipo]).join(' | '),total:0,ord:0,noc:0,sup:0,ext:0,obs:'Pagado aparte el mismo día '+fmt(x.monto)+' ('+AC.fmtMin(x.min)+' trabajadas, fuera del cálculo)'+(x.nota?' · '+x.nota:'')}));
-    R.punt.filter(x=>x.tipo==='falta').forEach(f=>filas.push({nombre:p.nombre||'',dia:f.dia,marcas:'',total:0,ord:0,noc:0,sup:0,ext:0,obs:f.txt}));
-    R.r.anomalias.filter(a=>a.sinSalida&&!R.dias[AC.diaDe(a.ts)]).forEach(a=>filas.push({nombre:p.nombre||'',dia:AC.diaDe(a.ts),marcas:'',total:0,ord:0,noc:0,sup:0,ext:0,obs:a.txt}));
+    R.feriadosPend.forEach(x=>filas.push({nombre:p.nombre||'',dia:x.dia,marcas:R.r.marcas.filter(m=>AC.diaDe(m.ts)===x.dia).map(m=>AC.horaDe(m.ts)+' '+AC.TIPO_TXT[m.tipo]).join(' | '),pactada:0,atraso:0,noLab:0,total:0,ord:0,noc:0,sup:0,ext:0,obs:'Feriado trabajado ('+AC.fmtMin(x.min)+'), se paga aparte: pago aún no registrado'}));
+    R.pagadosDia.forEach(x=>filas.push({nombre:p.nombre||'',dia:x.dia,marcas:R.r.marcas.filter(m=>AC.diaDe(m.ts)===x.dia).map(m=>AC.horaDe(m.ts)+' '+AC.TIPO_TXT[m.tipo]).join(' | '),pactada:0,atraso:0,noLab:0,total:0,ord:0,noc:0,sup:0,ext:0,obs:'Pagado aparte el mismo día '+fmt(x.monto)+' ('+AC.fmtMin(x.min)+' trabajadas, fuera del cálculo)'+(x.nota?' · '+x.nota:'')}));
+    R.punt.filter(x=>x.tipo==='falta').forEach(f=>filas.push({nombre:p.nombre||'',dia:f.dia,marcas:'',pactada:0,atraso:0,noLab:0,total:0,ord:0,noc:0,sup:0,ext:0,obs:f.txt}));
+    R.r.anomalias.filter(a=>a.sinSalida&&!R.dias[AC.diaDe(a.ts)]).forEach(a=>filas.push({nombre:p.nombre||'',dia:AC.diaDe(a.ts),marcas:'',pactada:0,atraso:0,noLab:0,total:0,ord:0,noc:0,sup:0,ext:0,obs:a.txt}));
   }
   return filas.sort((a,b)=>a.nombre.localeCompare(b.nombre)||a.dia.localeCompare(b.dia));
 }
@@ -10804,8 +11498,9 @@ function asistCSV(){
   if(!asistPerData.marcas){alert('Espere a que carguen las marcas.');return;}
   const h=n=>(Math.round(n/60*100)/100).toFixed(2).replace('.',',');
   const cel=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Trabajador','Fecha','Marcas','Horas','Ordinarias','Nocturnas','Suplementarias','Extraordinarias','Observaciones']]
-    .concat(asistFilasPeriodo().map(f=>[f.nombre,f.dia,f.marcas,h(f.total),h(f.ord),h(f.noc),h(f.sup),h(f.ext),f.obs]));
+  const rows=[['Trabajador','Fecha','Marcas','Jornada pactada','Horas pagables','Ordinarias','Nocturnas','Suplementarias','Extraordinarias','Atraso (min)','No laborado (min)','Observaciones']]
+    .concat(asistFilasPeriodo().map(f=>[f.nombre,f.dia,f.marcas,h(f.pactada),h(f.total),h(f.ord),h(f.noc),h(f.sup),h(f.ext),
+      String(f.atraso||0),String(f.noLab||0),f.obs]));
   const blob=new Blob(['\ufeff'+rows.map(r=>r.map(cel).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='asistencia_'+perId(asistPerMes,asistPerQ)+'.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -10819,9 +11514,10 @@ function asistImprimir(){
   ${pers.map(p=>{const R=asistResumen(p,asistPerData.marcas,desde,hasta), t=R.tot, fs=filas.filter(f=>f.nombre===(p.nombre||''));
     return `<div class="pb"><h1>La Madriguera — Registro de asistencia</h1><div>${esc(perLabel(asistPerMes,asistPerQ))} · del ${desde} al ${hasta}</div>
     <h2>${esc(p.nombre||'')}${R.emp?' · '+esc(R.emp.cargo||''):''}</h2>
-    <table><tr><th>Fecha</th><th>Marcas</th><th class="n">Horas</th><th class="n">Ord.</th><th class="n">Noct.</th><th class="n">Supl.</th><th class="n">Extra</th><th>Observaciones</th></tr>
-    ${fs.map(f=>`<tr><td>${f.dia}</td><td>${esc(f.marcas)}</td><td class="n">${AC.fmtMin(f.total)}</td><td class="n">${AC.fmtMin(f.ord)}</td><td class="n">${AC.fmtMin(f.noc)}</td><td class="n">${AC.fmtMin(f.sup)}</td><td class="n">${AC.fmtMin(f.ext)}</td><td>${esc(f.obs)}</td></tr>`).join('')||'<tr><td colspan="8">Sin registros</td></tr>'}
-    <tr><th colspan="2">Total del periodo</th><th class="n">${AC.fmtMin(t.total)}</th><th class="n">${AC.fmtMin(t.ord)}</th><th class="n">${AC.fmtMin(t.noc)}</th><th class="n">${AC.fmtMin(t.sup50+t.sup100)}</th><th class="n">${AC.fmtMin(t.ext)}</th><th>${R.emp&&R.emp.modalidad==='hora'?'A pagar: '+fmt(R.monto)+' ('+fmt(R.tarifa)+'/h)':''}</th></tr></table>
+    <table><tr><th>Fecha</th><th>Marcas</th><th class="n">Pactada</th><th class="n">Pagables</th><th class="n">Ord.</th><th class="n">Noct.</th><th class="n">Supl.</th><th class="n">Extra</th><th class="n">Atraso</th><th class="n">No laborado</th><th>Observaciones</th></tr>
+    ${fs.map(f=>`<tr><td>${f.dia}</td><td>${esc(f.marcas)}</td><td class="n">${f.pactada?AC.fmtMin(f.pactada):'—'}</td><td class="n">${AC.fmtMin(f.total)}</td><td class="n">${AC.fmtMin(f.ord)}</td><td class="n">${AC.fmtMin(f.noc)}</td><td class="n">${AC.fmtMin(f.sup)}</td><td class="n">${AC.fmtMin(f.ext)}</td><td class="n">${f.atraso?f.atraso+' min':'—'}</td><td class="n">${f.noLab?f.noLab+' min':'—'}</td><td>${esc(f.obs)}</td></tr>`).join('')||'<tr><td colspan="11">Sin registros</td></tr>'}
+    <tr><th colspan="3">Total del periodo</th><th class="n">${AC.fmtMin(t.total)}</th><th class="n">${AC.fmtMin(t.ord)}</th><th class="n">${AC.fmtMin(t.noc)}</th><th class="n">${AC.fmtMin(t.sup50+t.sup100)}</th><th class="n">${AC.fmtMin(t.ext)}</th><th class="n">${R.minAtraso||'—'}</th><th class="n">${R.minNoLab||'—'}</th><th>${R.emp&&R.emp.modalidad==='hora'?'A pagar: '+fmt(R.monto)+' ('+fmt(R.tarifa)+'/h)':(R.descAtrasos>0?'Descuento: '+fmt(R.descAtrasos):'')}</th></tr></table>
+    <p style="margin-top:8px">Atrasos: <b>${R.minAtraso} min</b> en ${R.atrasos.length} día(s)${R.atrasos.length?' ('+R.atrasos.map(a=>a.dia.slice(8)+': '+a.min+')').join(', ')+'':''}. Tiempo no laborado: <b>${R.minNoLab} min</b>${R.anticipadas.length?'. Salidas anticipadas: '+R.anticipadas.length:''}${R.faltas.length?'. Faltas de día completo: '+R.faltas.map(f=>f.dia.slice(8)).join(', '):''}.</p>
     <p style="margin-top:10px">Declaro que las horas registradas corresponden al tiempo efectivamente trabajado. Las marcas se registraron con código QR en el local y verificación de ubicación; las marcadas «adm» fueron registradas por administración con su motivo.</p>
     <div class="firma"><div>Trabajador: ${esc(p.nombre||'')}</div><div>Empleadora: La Madriguera</div></div></div>`;}).join('')}
   <script>window.onload=()=>window.print();<\/script></body></html>`;
