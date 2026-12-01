@@ -18,6 +18,14 @@
 //     sobre 8 h no pasa de la tolerancia, no es suplementario y no se paga
 //     (son los minutos de más al marcar la salida). Si la pasa, todo el
 //     exceso es suplementario.
+//   - Tiempo no laborado (desde el 01-dic-2026, decisión de Mafer): el
+//     descuento del personal de sueldo fijo se mide por los minutos que
+//     faltaron para completar la jornada pactada del día (jornadaPactada /
+//     tiempoNoLaborado), no por el minuto de llegada. Quien llega tarde y
+//     recupera el tiempo quedándose no tiene descuento, y las suplementarias
+//     conservan su recargo. Las salidas anticipadas también cuentan.
+//     El atraso se calcula para TODO el personal y queda como evidencia; en el
+//     personal por horas no genera descuento, porque ese tiempo ya no se paga.
 //   - Día de descanso del trabajador (fuera de su horario) o feriado:
 //     todas las horas son extraordinarias (100 %).
 //   - Recargo nocturno 25 % sobre horas ordinarias entre 19:00 y 06:00.
@@ -26,7 +34,7 @@
 export const TIPOS = ['entrada','pausa','permiso','regreso','salida'];
 export const TIPO_TXT = {entrada:'Entrada', pausa:'Inicio de pausa', permiso:'Salida con permiso',
   regreso:'Regreso', salida:'Salida', anula:'Anulación'};
-export const CFG_DEF = {radio:80, precMax:150, tolEntrada:5, tolRetorno:15, pausaMax:60,
+export const CFG_DEF = {radio:80, precMax:150, tolEntrada:0, tolRetorno:15, pausaMax:60, faltaJornadas:1,
   nocturno:true, descansoExtra:true, feriados:[], tolSup:15};
 
 const MIN = 60000;
@@ -152,6 +160,31 @@ export function sumar(dias) {
   for (const c of Object.values(dias)) for (const k in s) s[k] += c[k] || 0;
   for (const k in s) s[k] = Math.round(s[k] * 100) / 100;
   return s;
+}
+
+// ── Jornada pactada y tiempo no laborado ─────────────────────
+// jornadaPactada: minutos de TRABAJO que el horario del día obliga a cumplir.
+// Es la permanencia del horario menos el almuerzo que corresponda, con tope de
+// 8 h (la jornada ordinaria legal). En La Madriguera el horario de 11:30 a
+// 20:00 (y el domingo de 09:30 a 18:00) da 8 h 30 de permanencia = 8 h de
+// trabajo + 30 min de almuerzo.
+// tiempoNoLaborado: los minutos que faltaron para cumplirla. No se calcula en
+// feriados ni en días de descanso. Un día sin marcas es una FALTA de día
+// completo y se cuenta aparte: sumarlo aquí lo infla en una jornada entera.
+export const JORNADA_MIN = 480;
+export function jornadaPactada(dia, horario, cfg = CFG_DEF) {
+  const h = horario && horario[String(new Date(inicioDia(dia)).getDay())];
+  if (!h) return 0;
+  const min = Math.round((msDeHora(dia, h.fin) - msDeHora(dia, h.ini)) / MIN);
+  const alm = cfg && cfg.almuerzoMin != null ? +cfg.almuerzoMin : 30;
+  // El almuerzo solo se descuenta donde el cálculo lo aplica: turnos de al
+  // menos 4 h 30 que empiezan antes de las 13:00.
+  const conAlmuerzo = min >= 270 && +String(h.ini).split(':')[0] < 13;
+  return Math.max(0, Math.min(JORNADA_MIN, min - (conAlmuerzo ? alm : 0)));
+}
+export function tiempoNoLaborado(c, horario, cfg = CFG_DEF) {
+  if (!c || c.extra) return 0;
+  return Math.max(0, jornadaPactada(c.dia, horario, cfg) - c.total);
 }
 
 // ── Puntualidad: atrasos, salidas anticipadas y faltas ────────
