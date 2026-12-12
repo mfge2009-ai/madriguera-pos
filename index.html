@@ -2814,7 +2814,7 @@ function ordenAgrupada(t,fila){
 function cajaCambioHTML(tot){
   const r2=x=>Math.round(x*100)/100;
   const sug=[...new Set([r2(tot),Math.ceil(tot/5)*5,Math.ceil(tot/10)*10,Math.ceil(tot/20)*20].filter(v=>v>=tot))].slice(0,4);
-  return `<div id="cash-box"><div class="cash-row"><label for="cash-in">Recibe</label><input id="cash-in" type="number" step="0.01" min="0" inputmode="decimal" placeholder="${tot.toFixed(2)}"></div>
+  return `<div id="cash-box"><div class="cash-row"><label for="cash-in">Recibe</label><input id="cash-in" type="text" inputmode="decimal" class="monto" placeholder="${tot.toFixed(2)}"></div>
     <div class="cash-q">${sug.map((v,i)=>`<button type="button" data-cash="${v.toFixed(2)}">${i===0?'Exacto':fmt(v)}</button>`).join('')}</div>
     <div id="cash-res" class="cash-res"></div></div>`;
 }
@@ -4088,7 +4088,7 @@ function rFooter(){
       ${!cubierto?`<div style="font-size:11px;font-weight:700;margin-bottom:6px">Agregar pago (faltan ${fmt(pendiente)})</div>
       <div class="pgrid">${PAY.map(m=>`<button class="payb${selPay===m?' on':''}" data-pay="${m}">${m}</button>`).join('')}</div>
       <div style="display:flex;gap:5px;margin-bottom:8px">
-        <input id="monto-parcial" type="number" step="0.01" placeholder="${pendiente.toFixed(2)}" style="flex:1;padding:6px 8px;border-radius:var(--rs);border:1.5px solid var(--b2);font-size:12px;font-family:inherit">
+        <input id="monto-parcial" type="text" inputmode="decimal" class="monto" step="0.01" placeholder="${pendiente.toFixed(2)}" style="flex:1;padding:6px 8px;border-radius:var(--rs);border:1.5px solid var(--b2);font-size:12px;font-family:inherit">
         <button class="btn btn-b btn-sm" id="badd-pago">+ Agregar</button>
       </div>${resBotonHTML()}`:''}
       <div style="display:flex;gap:6px">
@@ -4102,9 +4102,17 @@ function rFooter(){
     ftr.querySelectorAll('.payb').forEach(el=>el.addEventListener('click',()=>{selPay=el.dataset.pay;rFooter();}));
     ftr.querySelector('#badd-pago')?.addEventListener('click',()=>{
       const inp=document.getElementById('monto-parcial');
-      const monto=parseFloat(inp?.value)||pendiente;
+      const escrito=parseFloat(inp?.value);
+      const monto=Number.isNaN(escrito)?pendiente:escrito;
       if(monto<=0)return;
-      pagosParciales.push({metodo:selPay,monto:Math.min(parseFloat(monto.toFixed(2)),pendiente)});
+      // Antes se recortaba con Math.min sin avisar: un monto mal escrito se
+      // convertia en "toda la cuenta" y el resto de los pagos ya no cabia.
+      if(monto>pendiente+0.005){
+        alert('Escribiste '+fmt(monto)+' y solo faltan '+fmt(pendiente)+'.\n\n'+
+              'Corrige el monto, o deja la caja vacia y toca «+ Agregar» para cubrir lo que falta.');
+        return;
+      }
+      pagosParciales.push({metodo:selPay,monto:parseFloat(monto.toFixed(2))});
       if(inp)inp.value='';
       rFooter();
     });
@@ -4264,8 +4272,8 @@ function rProductos(){
         <div class="fg"><label>Nombre</label><input id="fn" value="${esc(p.name||'')}"></div>
         <div class="fg"><label>Categoría</label><select id="fcat">${allCats.map(c=>`<option${c===p.category?' selected':''}>${c}</option>`).join('')}</select></div>
         <div class="fg"><label>Subcategoría</label><input id="fsub" value="${(p.subcategory||'').replace(/"/g,'&quot;')}"></div>
-        <div class="fg"><label>Precio ($)</label><input id="fprice" type="number" step="0.01" value="${p.price||''}"></div>
-        <div class="fg"><label>Costo adquisición ($)</label><input id="fcost" type="number" step="0.01" value="${(typeof p.cost==='number')?p.cost:''}" placeholder="opcional"></div>
+        <div class="fg"><label>Precio ($)</label><input id="fprice" type="text" inputmode="decimal" class="monto" step="0.01" value="${p.price||''}"></div>
+        <div class="fg"><label>Costo adquisición ($)</label><input id="fcost" type="text" inputmode="decimal" class="monto" step="0.01" value="${(typeof p.cost==='number')?p.cost:''}" placeholder="opcional"></div>
         <div class="fg"><label>Stock inicial</label><input id="fstk" type="number" value="${p.stock||''}"></div>
         <div class="fg"><label>Código / ISBN</label><input id="fcode" value="${(p.code||'').replace(/"/g,'&quot;')}"></div>
         <div class="fg"><label>Autor / Proveedor</label><input id="fauth" value="${(p.author||'').replace(/"/g,'&quot;')}"></div>
@@ -5508,7 +5516,7 @@ function rCaja(){
       <div class="fgrid">
         <div class="fg"><label>Descripción</label><input id="gdesc" placeholder="Ej: Compra de leche" value="${esc(editGasto?.desc||'')}"></div>
         <div class="fg"><label>Categoría contable</label><select id="gcat">${GASTO_CATS.map(([ct,tp])=>`<option${editGasto?.cat===ct?' selected':''} value="${ct}">${ct} (${tp})</option>`).join('')}</select></div>
-        <div class="fg"><label>Monto ($)</label><input id="gmonto" type="number" step="0.01" placeholder="0.00" value="${editGasto?.total||''}"></div>
+        <div class="fg"><label>Monto ($)</label><input id="gmonto" type="text" inputmode="decimal" class="monto" step="0.01" placeholder="0.00" value="${editGasto?.total||''}"></div>
         <div class="fg"><label>Método</label><select id="gpay">${PAY.map(m=>`<option${editGasto?.paymentMethod===m?' selected':''}>${m}</option>`).join('')}</select></div>
         <div class="fg"><label>Proveedor</label><input id="gprov" placeholder="Opcional" value="${esc(editGasto?.proveedor||'')}"></div>
         <div class="fg"><label>N° factura</label><input id="gfact" placeholder="Opcional" value="${esc(editGasto?.factura||'')}"></div>
@@ -5525,7 +5533,7 @@ function rCaja(){
       <div class="fgrid">
         <div class="fg"><label>Descripción</label><input id="gf-desc" placeholder="Ej: Arriendo local" value="${esc(g.desc||'')}"></div>
         <div class="fg"><label>Categoría</label><select id="gf-cat">${GASTO_CATS.map(([ct,tp])=>`<option${g.cat===ct?' selected':''} value="${ct}">${ct} (${tp})</option>`).join('')}</select></div>
-        <div class="fg"><label>Monto ($)</label><input id="gf-monto" type="number" step="0.01" placeholder="0.00" value="${g.monto||''}"></div>
+        <div class="fg"><label>Monto ($)</label><input id="gf-monto" type="text" inputmode="decimal" class="monto" step="0.01" placeholder="0.00" value="${g.monto||''}"></div>
         <div class="fg"><label>Método</label><select id="gf-metodo">${PAY.map(m=>`<option${g.metodo===m?' selected':''}>${m}</option>`).join('')}</select></div>
         <div class="fg"><label>Día de pago (1-31)</label><input id="gf-dia" type="number" min="1" max="31" placeholder="1" value="${g.dia||''}"></div>
         <div class="fg"><label>Proveedor</label><input id="gf-prov" placeholder="Opcional" value="${esc(g.proveedor||'')}"></div>
@@ -6209,7 +6217,7 @@ function rCuadre(){
     if(cjD.fondoDia===null){ const fa=cjFondoAntiguo(est.dia); cjD.fondoDia=fa!==null?String(fa):''; }
     fondo=_cjNum(cjD.fondoDia);
     fondoHTML=`<div class="fg" style="margin-bottom:12px"><label>Fondo con el que se abrió la caja ese día ($)</label>
-      <input id="cj-fondodia" type="number" step="0.01" min="0" value="${esc(cjD.fondoDia)}" placeholder="0.00"${cjD.fase==='resultado'?' readonly':''}></div>`;
+      <input id="cj-fondodia" type="text" inputmode="decimal" class="monto" step="0.01" min="0" value="${esc(cjD.fondoDia)}" placeholder="0.00"${cjD.fase==='resultado'?' readonly':''}></div>`;
   }
   const nV=c.ventas.length, nG=c.gastos.length;
   let body='';
@@ -6222,7 +6230,7 @@ function rCuadre(){
       </div>
       ${cjDenomHTML()}
       <div class="fg" style="margin-bottom:12px"><label>Efectivo contado ($)</label>
-        <input id="cj-conteo" type="number" step="0.01" min="0" value="${esc(cjD.conteo)}" placeholder="Total contado" style="font-size:16px;font-weight:700"></div>
+        <input id="cj-conteo" type="text" inputmode="decimal" class="monto" step="0.01" min="0" value="${esc(cjD.conteo)}" placeholder="Total contado" style="font-size:16px;font-weight:700"></div>
       ${cjConcCiegoHTML(c.porMetodo)}
       <button class="btn btn-acc btn-full" style="padding:10px" id="cj-ver">Ver resultado →</button>
       ${pend&&MI_ROL==='admin'?`<button class="btn btn-g btn-full btn-sm" style="margin-top:10px" id="cj-sinconteo">Cerrar sin conteo (solo administración, queda en la bitácora)</button>`:''}`;
@@ -6259,7 +6267,7 @@ function rCuadre(){
       ${(()=>{const otr=otros.filter(([m])=>PAY.indexOf(m)<0);return otr.length?`<div style="font-size:11px;color:var(--text3);margin-bottom:12px">Cobros que no entran a este cuadre (el dinero se recibió antes): ${otr.map(([m,t])=>esc(m)+' '+fmt(t)).join(' · ')}</div>`:'';})()}
       ${cjD.conteoInicial!==null&&cjD.conteoInicial!==conteo?`<div style="font-size:11px;color:var(--amb);margin-bottom:10px">Primer conteo: ${fmt(cjD.conteoInicial)} (queda registrado).</div>`:''}
       <div class="fgrid">
-        <div class="fg"><label>Retiro / depósito ($)</label><input id="cj-retiro" type="number" step="0.01" min="0" value="${esc(cjD.retiro)}" placeholder="0.00"></div>
+        <div class="fg"><label>Retiro / depósito ($)</label><input id="cj-retiro" type="text" inputmode="decimal" class="monto" step="0.01" min="0" value="${esc(cjD.retiro)}" placeholder="0.00"></div>
         <div class="fg"><label>Queda en caja para el próximo turno</label><input id="cj-queda" value="${fmt(queda)}" readonly style="font-weight:700"></div>
       </div>
       <div class="fg" style="margin-bottom:12px"><label>Observación${peq?'':' <b style="color:var(--red)">(obligatoria: explica la diferencia)</b>'}</label>
@@ -10260,8 +10268,8 @@ function rNomina(){
         <div class="fg"><label>Nombre</label><input id="e-nombre" value="${esc(e.nombre||'')}" placeholder="Nombre y apellido"></div>
         <div class="fg"><label>Cargo</label><input id="e-cargo" value="${esc(e.cargo||'')}" placeholder="Ej: Barista"></div>
         <div class="fg"><label>Forma de pago</label><select id="e-modalidad"><option value="fijo" ${e.modalidad!=='hora'?'selected':''}>Sueldo fijo mensual</option><option value="hora" ${e.modalidad==='hora'?'selected':''}>Por horas (jornada parcial)</option></select></div>
-        <div class="fg"><label>Sueldo mensual ($)</label><input id="e-sueldo" type="number" step="0.01" value="${e.sueldo||''}" placeholder="0.00"></div>
-        <div class="fg"><label>Tarifa por hora ($)</label><input id="e-tarifa" type="number" step="0.01" value="${e.tarifaHora||''}" placeholder="0.00"></div>
+        <div class="fg"><label>Sueldo mensual ($)</label><input id="e-sueldo" type="text" inputmode="decimal" class="monto" step="0.01" value="${e.sueldo||''}" placeholder="0.00"></div>
+        <div class="fg"><label>Tarifa por hora ($)</label><input id="e-tarifa" type="text" inputmode="decimal" class="monto" step="0.01" value="${e.tarifaHora||''}" placeholder="0.00"></div>
         <div class="fg"><label>Fecha de ingreso</label><input id="e-ingreso" type="date" value="${e.ingreso||today()}"></div>
         <div class="fg"><label>Días de vacación al año</label><input id="e-vac" type="number" min="0" max="60" step="1" value="${e.diasVacacion!=null?e.diasVacacion:15}">
           <div style="font-size:10.5px;color:var(--text3);margin-top:3px">Días calendario. 15 es lo general; 20 para menores de 16 y 18 entre 16 y 18 años.</div></div>
@@ -10371,8 +10379,8 @@ function rNomina(){
           </div>
           ${ctrl.aprobado?'':`<div style="font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:6px 10px;margin-bottom:10px;color:var(--text2)">Sin control de horas aprobado. Apruébelo en <b>Asistencia → Horas del periodo</b> para que el extra y el descuento lleguen calculados.</div>`}
           <div class="fgrid">
-            <div class="fg"><label>Bono adicional ($) <span style="color:var(--text3);font-weight:400">· aparte de lo de arriba</span></label><input id="p-bono" type="number" step="0.01" placeholder="0.00" data-emp="${e.id}"></div>
-            <div class="fg"><label>Otro descuento ($) <span style="color:var(--text3);font-weight:400">· aparte de lo de arriba</span></label><input id="p-otros" type="number" step="0.01" placeholder="0.00" data-emp="${e.id}"></div>
+            <div class="fg"><label>Bono adicional ($) <span style="color:var(--text3);font-weight:400">· aparte de lo de arriba</span></label><input id="p-bono" type="text" inputmode="decimal" class="monto" step="0.01" placeholder="0.00" data-emp="${e.id}"></div>
+            <div class="fg"><label>Otro descuento ($) <span style="color:var(--text3);font-weight:400">· aparte de lo de arriba</span></label><input id="p-otros" type="text" inputmode="decimal" class="monto" step="0.01" placeholder="0.00" data-emp="${e.id}"></div>
             <div class="fg"><label>Método</label><select id="p-metodo">${PAY.map(m=>`<option>${m}</option>`).join('')}</select></div>
             <div class="fg"><label>Nota</label><input id="p-nota" placeholder="Opcional"></div>
           </div>
@@ -10453,7 +10461,7 @@ function rNomina(){
           <div class="fg"><label>Forma</label><select id="v-tipo">
             <option value="bloque" ${vacForm.tipo==='bloque'?'selected':''}>Bloque continuo</option>
             <option value="fraccion" ${vacForm.tipo==='fraccion'?'selected':''}>Fracción acordada</option></select></div>
-          <div class="fg"><label>Valor pagado ($)</label><input id="v-valor" type="number" step="0.01" value="${val?f2n(val.valor):''}">
+          <div class="fg"><label>Valor pagado ($)</label><input id="v-valor" type="text" inputmode="decimal" class="monto" step="0.01" value="${val?f2n(val.valor):''}">
             <div style="font-size:10px;color:var(--text3);margin-top:3px">Sugerido: ${val?fmt(val.valor):'—'} = ${val?fmt(val.base):'—'} ÷ 24${val&&val.pagos?' ('+val.pagos+' pago(s) de los últimos 12 meses, sin décimos)':''}</div></div>
           <div class="fg" style="grid-column:1/-1"><label>Nota</label><input id="v-nota" maxlength="160" placeholder="Opcional" value="${esc(vacForm.nota||'')}"></div>
         </div>
@@ -14268,6 +14276,25 @@ document.querySelectorAll('nav button[data-v]').forEach(btn=>btn.addEventListene
   document.getElementById('app')?.classList.remove('nav-open');   // cerrar el cajon al elegir
   aplicarNavMini();render();
 }));
+// ── Las cajas de dinero aceptan coma (12-dic-2026) ──────────────
+// En Ecuador se escribe 0,10. Con type="number" el navegador NO rechaza la
+// coma: se la come en silencio, asi que "59,00" llegaba al POS como 5900 y
+// "0,10" como 10. Por eso las cajas de dinero son type="text" con teclado
+// decimal, y aqui se normaliza la coma a punto mientras se escribe, en fase de
+// captura, para que todo parseFloat() posterior siga funcionando igual.
+document.addEventListener('input',ev=>{
+  const el=ev.target;
+  if(!el||!el.classList||!el.classList.contains('monto')) return;
+  let v=String(el.value).replace(/[^0-9.,-]/g,'').replace(/,/g,'.');
+  const pr=v.split('.');
+  if(pr.length>2) v=pr[0]+'.'+pr.slice(1).join('');
+  if(v!==el.value){
+    const pos=el.selectionStart;
+    el.value=v;
+    try{ el.setSelectionRange(pos,pos); }catch(e){}
+  }
+},true);
+
 // Cajon del menu en el celular
 document.getElementById('nav-abrir')?.addEventListener('click',()=>{
   document.getElementById('app')?.classList.toggle('nav-open'); });
