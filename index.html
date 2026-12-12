@@ -404,12 +404,41 @@ tr.as-det>td{background:var(--bg);padding:0 6px 10px;border-bottom:2px solid var
 .tiras{scrollbar-width:none}
 .tiras::-webkit-scrollbar{display:none}
 @media(max-width:760px){
-  .tiras{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:1px}
+  .tiras,#ctabs{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:1px}
+  #ctabs{row-gap:4px}
   .tiras>button{flex:0 0 auto}
   .inv-vistas{flex-wrap:wrap}
   .rb{flex-wrap:wrap;align-items:flex-start;gap:6px 10px}
   .tabla-sc table{font-size:10.5px}
   .tabla-sc th,.tabla-sc td{padding:4px 2px!important}
+}
+/* ── El menú principal en el celular: un cajón (12-dic-2026) ──
+   Tenia 19 botones en una tira de 2100 px con overflow-x:auto. En el telefono
+   no se dibuja barra, asi que Nomina, Caja, Inventario y Asistencia quedaban
+   fuera de la pantalla sin que nada lo indicara. */
+#nav-abrir{display:none}
+#nav-fondo{display:none}
+@media(max-width:899px){
+  #nav-abrir{display:inline-flex;align-items:center;justify-content:center;width:36px;height:32px;
+    margin-right:9px;border:1px solid var(--border);border-radius:var(--rs);background:var(--bg3);
+    font-size:16px;line-height:1;cursor:pointer;font-family:inherit;flex-shrink:0;color:var(--text)}
+  #app.shown>nav{position:fixed;top:0;left:0;bottom:0;width:252px;max-width:84vw;z-index:9400;
+    flex-direction:column;align-items:stretch;gap:2px;overflow-y:auto;overflow-x:hidden;
+    background:#2e2516;border:none;padding:14px 10px;
+    transform:translateX(-100%);transition:transform .18s ease;box-shadow:2px 0 14px rgba(0,0,0,.35)}
+  #app.nav-open>nav{transform:none}
+  #app.shown>nav .nbrand{display:flex;flex-direction:column;padding:2px 12px 12px;color:#ede5d0}
+  #app.shown>nav .nbrand b{font-family:Georgia,serif;font-size:18px}
+  #app.shown>nav .nbrand span{font-size:11px;color:#d9cfbb}
+  #app.shown>nav .ngrp{display:block;font-size:10px;font-weight:700;letter-spacing:.6px;
+    text-transform:uppercase;color:#d9cfbb;opacity:.7;padding:12px 12px 4px}
+  #app.shown>nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    color:#d9cfbb;border:none!important;border-radius:8px;padding:10px 12px;font-size:13.5px}
+  #app.shown>nav button .ni{width:18px;height:18px;margin:0}
+  #app.shown>nav button.active{background:#4a3a20;color:#fff;font-weight:600;box-shadow:inset 3px 0 0 #ede5d0}
+  #app.shown>nav .nbadge{margin-left:auto}
+  #app.shown>nav .nmini{display:none}
+  #app.nav-open>#nav-fondo{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9399}
 }
 /* ── Nómina · fila comparable por trabajador (12-dic-2026) ── */
 .nm-fila{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:11px 14px;margin-bottom:7px}
@@ -483,8 +512,12 @@ tr.as-det>td{background:var(--bg);padding:0 6px 10px;border-bottom:2px solid var
 <div id="loading"><div class="spin"></div>
 <div id="loading-msg" style="font-size:12px;color:#999;margin-top:8px">Cargando La Madriguera...</div></div>
 <div id="app">
+  <div id="nav-fondo"></div>
   <header>
-    <div class="logo">La Madriguera</div>
+    <div style="display:flex;align-items:center;min-width:0">
+      <button id="nav-abrir" aria-label="Abrir el menú" title="Menú">☰</button>
+      <div class="logo">La Madriguera</div>
+    </div>
     <div id="hinfo"><div class="dot" id="cdot"></div><span id="hturno" style="color:var(--acc);font-weight:600"></span><span id="htime"></span>
       <button id="btn-salir" title="Cerrar sesion" style="margin-left:10px;padding:4px 10px;border:1px solid var(--border);border-radius:var(--rs);background:var(--bg3);font-family:inherit;font-size:11px;cursor:pointer">Cerrar sesion</button>
     </div>
@@ -14231,8 +14264,17 @@ document.getElementById('nav-insumos')?.addEventListener('click',()=>{
 document.getElementById('btn-salir')?.addEventListener('click',()=>cerrarSesionPOS('manual'));
 document.querySelectorAll('nav button[data-v]').forEach(btn=>btn.addEventListener('click',()=>{
   document.querySelectorAll('nav button[data-v]').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');view=btn.dataset.v;editP=null;cajaConf=false;editStk=null;aplicarNavMini();render();
+  btn.classList.add('active');view=btn.dataset.v;editP=null;cajaConf=false;editStk=null;
+  document.getElementById('app')?.classList.remove('nav-open');   // cerrar el cajon al elegir
+  aplicarNavMini();render();
 }));
+// Cajon del menu en el celular
+document.getElementById('nav-abrir')?.addEventListener('click',()=>{
+  document.getElementById('app')?.classList.toggle('nav-open'); });
+document.getElementById('nav-fondo')?.addEventListener('click',()=>{
+  document.getElementById('app')?.classList.remove('nav-open'); });
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape')
+  document.getElementById('app')?.classList.remove('nav-open'); });
 document.getElementById('nav-mini')?.addEventListener('click',()=>{ const app=document.getElementById('app'); navMiniManual=!(app&&app.classList.contains('nav-mini')); aplicarNavMini(); });
 
 // ── Cancel modal ────────────────────────────────────────────
