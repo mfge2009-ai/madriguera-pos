@@ -411,6 +411,18 @@ tr.as-det>td{background:var(--bg);padding:0 6px 10px;border-bottom:2px solid var
   .tabla-sc table{font-size:10.5px}
   .tabla-sc th,.tabla-sc td{padding:4px 2px!important}
 }
+/* ── Nómina · fila comparable por trabajador (12-dic-2026) ── */
+.nm-fila{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:11px 14px;margin-bottom:7px}
+.nm-nom{min-width:150px;flex:0 0 auto}
+.nm-nom b{display:block;font-size:14px;line-height:1.2}
+.nm-nom span{display:block;font-size:10.5px;color:var(--text3)}
+.nm-cif{display:grid;grid-template-columns:repeat(4,minmax(86px,1fr));gap:8px;flex:1;min-width:0}
+.nm-cif>div{min-width:0}
+.nm-cif span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3)}
+.nm-cif b{display:block;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+.nm-cif i{display:block;font-style:normal;font-size:9.5px;color:var(--text3);line-height:1.3}
+.nm-cif .nm-neto b{font-size:18px;color:var(--acc)}
+@media(max-width:760px){.nm-cif{grid-template-columns:1fr 1fr}.nm-nom{min-width:100%}}
 /* ── Asistencia · una tarjeta por trabajador (9-dic-2026) ── */
 .ap-barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 13px;border-radius:var(--r);margin-bottom:12px;font-size:13px;line-height:1.4}
 .ap-barra b{font-weight:700}
@@ -3362,6 +3374,75 @@ function buildTicketHTML(body){
     +'@page{margin:0;size:80mm auto}'
     +'@media print{html,body{width:76mm}}'
     +'</style></head><body>'+body+'<div style="height:30px"></div></body></html>';
+}
+
+// ── Rol de pago imprimible y firmable (12-dic-2026) ─────────────────
+// Hoja carta, no ticket térmico: es el documento que respalda lo entregado.
+// Se arma desde lo GUARDADO en el pago, no de un recálculo, para que reimprimir
+// un rol de hace tres meses diga exactamente lo que se pagó ese día.
+function nomRolHTML(p){
+  const f=v=>'$'+(Math.round((+v||0)*100)/100).toFixed(2);
+  const ing=[], egr=[];
+  ing.push([p.periodo?(p.modalidad==='hora'?'Horas aprobadas del periodo':'Mitad del sueldo'):'Sueldo', p.mitadSueldo||p.sueldo||0]);
+  (p.diasPag||[]).forEach(x=>ing.push(['Día '+String(x.dia).slice(8)+'-'+String(x.dia).slice(5,7)+' pagado aparte'+(x.nota?' ('+x.nota+')':''), x.monto||0]));
+  if(p.decimo) ing.push(['Décimo tercero (parte proporcional)', p.decimo]);
+  const exA=(p.extraAuto!=null)?p.extraAuto:0, bnM=(p.bonoManual!=null)?p.bonoManual:0;
+  if(exA>0.005) ing.push(['Horas suplementarias y extraordinarias', exA]);
+  if(bnM>0.005) ing.push(['Bono adicional', bnM]);
+  if(p.extraAuto==null && (+p.bono||0)>0.005) ing.push(['Bono / extra', p.bono]);
+  const dNL=(p.descNoLab!=null)?p.descNoLab:0, dFA=(p.descFaltas!=null)?p.descFaltas:0, otM=(p.otrosManual!=null)?p.otrosManual:0;
+  if(dNL>0.005) egr.push(['Tiempo no laborado'+(p.minNoLab?' ('+p.minNoLab+' min)':''), dNL]);
+  if(dFA>0.005) egr.push([(p.nFaltas||0)+((p.nFaltas===1)?' falta injustificada':' faltas injustificadas'), dFA]);
+  if(otM>0.005) egr.push(['Otro descuento', otM]);
+  if(p.descNoLab==null && (+p.otros||0)>0.005) egr.push(['Descuentos', p.otros]);
+  if((+p.totalAnticipos||0)>0.005) egr.push(['Vales / anticipos', p.totalAnticipos]);
+  const tIng=ing.reduce((a,x)=>a+(+x[1]||0),0), tEgr=egr.reduce((a,x)=>a+(+x[1]||0),0);
+  const fila=(l,v,sg)=>'<tr><td>'+esc(l)+'</td><td class="n">'+(sg||'')+f(v)+'</td></tr>';
+  return '<h1>ROL DE PAGO</h1>'
+    +'<div class="sub">La Madriguera · Café-Librería · Urdesa Central, Guayaquil</div>'
+    +'<table class="dat"><tr><td><b>Trabajador:</b> '+esc(p.empNombre||'')+'</td>'
+    +'<td><b>Período:</b> '+esc(p.periodo?perLabel(p.mes,p.periodo):mesLabel(p.mes)+' (mes completo)')+'</td></tr>'
+    +'<tr><td><b>Modalidad:</b> '+(p.modalidad==='hora'?'Por horas':'Sueldo fijo')+'</td>'
+    +'<td><b>Fecha de pago:</b> '+new Date(p.fecha).toLocaleDateString('es-EC')+'</td></tr>'
+    +'<tr><td><b>Forma de pago:</b> '+esc(p.metodo||'')+'</td>'
+    +'<td><b>Registrado por:</b> '+esc(p.respAuth||p.resp||'')+'</td></tr></table>'
+    +'<table class="det"><tr><th>Ingresos</th><th class="n">Valor</th></tr>'+ing.map(x=>fila(x[0],x[1])).join('')
+    +'<tr class="st"><td>Total ingresos</td><td class="n">'+f(tIng)+'</td></tr></table>'
+    +(egr.length?'<table class="det"><tr><th>Descuentos</th><th class="n">Valor</th></tr>'+egr.map(x=>fila(x[0],x[1],'−')).join('')
+      +'<tr class="st"><td>Total descuentos</td><td class="n">−'+f(tEgr)+'</td></tr></table>':'')
+    +'<table class="det neto"><tr><td>NETO RECIBIDO</td><td class="n">'+f(p.neto)+'</td></tr></table>'
+    +(p.nota?'<div class="nota"><b>Observación:</b> '+esc(p.nota)+'</div>':'')
+    +(p.ctrl?'<div class="nota">Horas y novedades aprobadas en el control de asistencia del período'
+      +(p.ctrl.aprobadoPor?' por '+esc(p.ctrl.aprobadoPor):'')+'.</div>':'')
+    +'<div class="firmas"><div><div class="ln"></div>Recibí conforme<br>'+esc(p.empNombre||'')+'</div>'
+    +'<div><div class="ln"></div>Entregado por</div></div>';
+}
+function nomImprimirRol(pagoId){
+  const p=NOM.pagos.find(x=>x.id===pagoId); if(!p){ alert('No se encontró el pago.'); return; }
+  const old=document.getElementById('print-iframe'); if(old) old.remove();
+  const ifr=document.createElement('iframe');
+  ifr.id='print-iframe'; ifr.style.cssText='position:absolute;width:0;height:0;border:0;left:-9999px';
+  document.body.appendChild(ifr);
+  const d=ifr.contentWindow.document; d.open();
+  d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rol de pago</title><style>'
+    +'*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;color:#000;margin:0;padding:26px 30px;font-size:12px}'
+    +'h1{font-size:17px;letter-spacing:2px;text-align:center;margin:0 0 3px}'
+    +'.sub{text-align:center;font-size:10.5px;color:#444;margin-bottom:16px}'
+    +'table{width:100%;border-collapse:collapse;margin-bottom:12px}'
+    +'.dat td{font-size:11px;padding:2px 0;width:50%}'
+    +'.det th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;border-bottom:1.5px solid #000;padding:4px 0}'
+    +'.det td{padding:4px 0;border-bottom:.5px solid #ccc}'
+    +'.det .n,td.n,th.n{text-align:right;white-space:nowrap}'
+    +'.det tr.st td{font-weight:bold;border-bottom:1.5px solid #000;border-top:1px solid #000}'
+    +'.neto td{font-weight:bold;font-size:15px;padding:9px 0;border:none;border-top:2px solid #000;border-bottom:2px solid #000}'
+    +'.nota{font-size:10.5px;color:#333;margin-bottom:10px}'
+    +'.firmas{display:flex;gap:40px;margin-top:52px;font-size:10.5px;text-align:center}'
+    +'.firmas>div{flex:1}.ln{border-top:1px solid #000;margin-bottom:5px}'
+    +'@page{size:letter;margin:14mm}'
+    +'</style></head><body>'+nomRolHTML(p)+'</body></html>');
+  d.close();
+  setTimeout(()=>{ try{ ifr.contentWindow.focus(); ifr.contentWindow.print(); }catch(e){ console.error(e); }
+    setTimeout(()=>ifr.remove(),2000); },400);
 }
 
 function printViaIframe(bodyHTML){
@@ -10129,8 +10210,11 @@ function rNomina(){
   const emps=[...NOM.empleados].sort((a,b)=>a.nombre.localeCompare(b.nombre));
   const activos=emps.filter(e=>e.activo!==false);
   const alertaVac=activos.filter(e=>vacAcumuladaDemas(e)).length;
-  const tabs=[['empleados','Empleados'],['anticipos','Anticipos / Vales'],['pagar','Pagar nómina'],
-    ['vacaciones','Vacaciones'+(alertaVac?' ('+alertaVac+')':'')],['historial','Historial ('+NOM.pagos.length+')']];
+  // 12-dic-2026: el orden sigue el trabajo real. Pagar es lo que se hace dos
+  // veces al mes; Empleados se toca cuando entra alguien nuevo.
+  const tabs=[['pagar','Pagar nómina'],['anticipos','Anticipos / Vales'],
+    ['vacaciones','Vacaciones'+(alertaVac?' · '+alertaVac:'')],
+    ['historial','Historial'+(NOM.pagos.length?' · '+NOM.pagos.length:'')],['empleados','Empleados']];
   let body='';
 
   // ── TAB EMPLEADOS ──────────────────────────────────────────
@@ -10161,7 +10245,7 @@ function rNomina(){
       </div>
     </div>`;})():'';
     body=`
-      <div class="scard" style="margin-bottom:12px"><div class="slbl">Costo mensual de nómina (activos)</div><div class="sval">${fmt(totalSueldos+totalDecimos)}</div><div class="ssub">${fmt(totalSueldos)} en sueldos${totalDecimos>0?' + '+fmt(totalDecimos)+' de décimo tercero':''} · ${activos.length} activo(s)</div></div>
+      <div class="scard" style="margin-bottom:12px"><div class="slbl">Costo mensual de nómina (activos)</div><div class="sval">${fmt(totalSueldos+totalDecimos)}</div><div class="ssub">${fmt(totalSueldos)} en sueldos${totalDecimos>0?' + '+fmt(totalDecimos)+' de décimo tercero':''} · ${activos.length} ${activos.length===1?'activo':'activos'}</div></div>
       <div class="scard" style="margin-bottom:12px;background:var(--bg3)"><div class="slbl">Cada quincena (mitad)</div><div class="sval">${fmt(r2((totalSueldos+totalDecimos)/2))}</div><div class="ssub">se paga 2 veces al mes, antes de descontar vales</div></div>
       <div class="rb" style="margin-bottom:12px"><span class="stitle" style="margin:0">Empleados (${emps.length})</span><button class="btn btn-acc btn-sm" id="e-new">+ Agregar</button></div>
       ${form}
@@ -10170,6 +10254,7 @@ function rNomina(){
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:13px">${esc(e.nombre)} ${e.activo===false?'<span class="badge" style="background:var(--bg3);color:var(--text3);font-size:9px">inactivo</span>':''}</div>
           <div style="font-size:11px;color:var(--text3)">${esc(e.cargo||'—')} · ${esPorHoras(e)?`Por horas · <b>${fmt(e.tarifaHora||0)}</b> la hora (según asistencia aprobada)`:`Sueldo ${fmt(e.sueldo||0)}${e.decimo!==false?` · +${fmt(decimoMes(e))} décimo`:''} · <b>${fmt(brutoPeriodo(e,'Q1'))}</b> por quincena`}${pend>0?` · <span style="color:var(--red)">vales pend. ${fmt(pend)}</span>`:''}</div>
+          <div style="font-size:11px;color:var(--text3)">${e.ingreso?`Ingreso ${esc(e.ingreso)}`:'<b style="color:var(--red)">Sin fecha de ingreso: no se le pueden calcular las vacaciones</b>'}</div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
           <button class="btn btn-g btn-sm" data-eedit="${e.id}">Editar</button>
@@ -10219,6 +10304,11 @@ function rNomina(){
       // Control de horas aprobado en Asistencia: trae el extra y el descuento ya
       // calculados, para no teclearlos a mano. El sueldo fijo los lleva aparte;
       // en el personal por horas el extra ya va dentro del monto aprobado.
+      // 12-dic-2026: lo que viene aprobado de Asistencia (suplementarias, tiempo
+      // no laborado y faltas) es AUTOMATICO: se aplica siempre y no se puede
+      // desactivar desde esta pantalla. Las dos cajas de abajo solo AÑADEN algo
+      // que no tiene origen en Asistencia. Antes la caja venia precargada con el
+      // descuento y mandaba sobre el desglose: borrarla pagaba de mas en silencio.
       const ctrl=ctrlHoras(e,nomQ), bonoDef=ctrl.extra, otrosDef=ctrl.descuentoTotal;
       const disponible=Math.max(0,r2(bruto+bonoDef-otrosDef));
       const rep=repartirAnticipos(e.id,disponible); // vista previa
@@ -10237,29 +10327,43 @@ function rNomina(){
             <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);font-weight:700"><span>Bruto del periodo</span><span>${fmt(bruto)}</span></div>
             ${bonoDef>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Suplementarias y extraordinarias <span style="color:var(--text3);font-size:10px">(aprobadas en Asistencia)</span></span><span style="color:var(--grn)">+${fmt(bonoDef)}</span></div>`:''}
             ${ctrl.descuento>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Tiempo no laborado <span style="color:var(--text3);font-size:10px">(${ctrl.minNoLab} min, aprobados en Asistencia)</span></span><span style="color:var(--red)">−${fmt(ctrl.descuento)}</span></div>`:''}
-            ${ctrl.descuentoFaltas>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− ${ctrl.nFaltas} falta(s) injustificada(s) <span style="color:var(--text3);font-size:10px">(${ctrl.faltaFactor} jornada(s) cada una · ${ctrl.faltas.map(d=>String(d).slice(8)).join(', ')})</span></span><span style="color:var(--red)">−${fmt(ctrl.descuentoFaltas)}</span></div>`:''}
-            ${rep.total>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Vales / anticipos</span><span style="color:var(--red)">−${fmt(rep.total)}</span></div>`:''}
-            ${quedaDespues>0.005?`<div style="font-size:10px;color:var(--red);padding:3px 0">Quedan ${fmt(quedaDespues)} en vales para el siguiente pago (no se descuenta más de lo que alcanza).</div>`:''}
+            ${ctrl.descuentoFaltas>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− ${ctrl.nFaltas} ${ctrl.nFaltas===1?'falta injustificada':'faltas injustificadas'} <span style="color:var(--text3);font-size:10px">(${ctrl.faltaFactor} ${ctrl.faltaFactor===1?'jornada':'jornadas'} cada una · ${ctrl.faltas.length===1?'el día':'los días'} ${ctrl.faltas.map(d=>String(d).slice(8)).join(', ')})</span></span><span style="color:var(--red)">−${fmt(ctrl.descuentoFaltas)}</span></div>`:''}
+            <div id="p-l-bonoman" style="display:none;justify-content:space-between;padding:2px 0"><span>+ Bono adicional</span><span style="color:var(--grn)" id="p-v-bonoman"></span></div>
+            <div id="p-l-otrosman" style="display:none;justify-content:space-between;padding:2px 0"><span>− Otro descuento</span><span style="color:var(--red)" id="p-v-otrosman"></span></div>
+            <div id="p-l-vales" style="display:${rep.total>0?'flex':'none'};justify-content:space-between;padding:2px 0"><span>− Vales / anticipos</span><span style="color:var(--red)" id="p-v-vales">−${fmt(rep.total)}</span></div>
+            <div id="p-l-queda" style="font-size:10px;color:var(--red);padding:3px 0;display:${quedaDespues>0.005?'block':'none'}">Quedan <span id="p-v-queda">${fmt(quedaDespues)}</span> en vales para el siguiente pago (no se descuenta más de lo que alcanza).</div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;padding:9px 0 2px;margin-top:5px;border-top:2px solid var(--acc)">
+              <span style="font-weight:700;font-size:13px">NETO A RECIBIR</span>
+              <span style="font-weight:700;font-size:22px;color:var(--acc);font-variant-numeric:tabular-nums" id="p-neto">${fmt(neto)}</span></div>
           </div>
-          ${rCtrlPuntualidad(ctrl,e)}
+          ${ctrl.aprobado?'':`<div style="font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:6px 10px;margin-bottom:10px;color:var(--text2)">Sin control de horas aprobado. Apruébelo en <b>Asistencia → Horas del periodo</b> para que el extra y el descuento lleguen calculados.</div>`}
           <div class="fgrid">
-            <div class="fg"><label>Bono / extra ($)${bonoDef>0?' <span style="color:var(--grn);font-weight:400">· precargado</span>':''}</label><input id="p-bono" type="number" step="0.01" placeholder="0.00" value="${bonoDef>0?f2n(bonoDef):''}"></div>
-            <div class="fg"><label>Otros descuentos ($)${otrosDef>0?' <span style="color:var(--red);font-weight:400">· precargado</span>':''}</label><input id="p-otros" type="number" step="0.01" placeholder="0.00" value="${otrosDef>0?f2n(otrosDef):''}"></div>
+            <div class="fg"><label>Bono adicional ($) <span style="color:var(--text3);font-weight:400">· aparte de lo de arriba</span></label><input id="p-bono" type="number" step="0.01" placeholder="0.00" data-emp="${e.id}"></div>
+            <div class="fg"><label>Otro descuento ($) <span style="color:var(--text3);font-weight:400">· aparte de lo de arriba</span></label><input id="p-otros" type="number" step="0.01" placeholder="0.00" data-emp="${e.id}"></div>
             <div class="fg"><label>Método</label><select id="p-metodo">${PAY.map(m=>`<option>${m}</option>`).join('')}</select></div>
             <div class="fg"><label>Nota</label><input id="p-nota" placeholder="Opcional"></div>
           </div>
           <div style="display:flex;gap:7px">
             <button class="btn btn-g btn-sm" data-pcancel="1">Cancelar</button>
-            <button class="btn btn-acc" data-pconfirm="${e.id}">Confirmar pago de ${fmt(neto)}</button>
+            <button class="btn btn-acc" data-pconfirm="${e.id}">Confirmar pago de <span id="p-btn-neto">${fmt(neto)}</span></button>
           </div>
         </div>`;
       }
-      return `<div class="mrow" style="margin-bottom:5px">
-        <div style="min-width:0;flex:1">
-          <div style="font-weight:700;font-size:13px">${esc(e.nombre)}</div>
-          <div style="font-size:11px;color:var(--text3)">${esPorHoras(e)&&!horasAprob(e,nomQ)?'<span style="color:var(--amb)">Por horas: falta aprobar las horas de este periodo en Asistencia</span>':`${fmt(mitadSueldo(e,nomQ))} ${esPorHoras(e)?'horas':'sueldo'}${montoDiasPag(e,nomQ)>0?` + ${fmt(montoDiasPag(e,nomQ))} día(s) pagado(s) aparte`:''}${e.decimo!==false?` + ${fmt(mitadDecimo(e,nomQ))} décimo`:''}${bonoDef>0?` + ${fmt(bonoDef)} extra`:''}${ctrl.descuento>0?` · <span style="color:var(--amb)">−${fmt(ctrl.descuento)} no laborado (${ctrl.minNoLab} min)</span>`:''}${ctrl.descuentoFaltas>0?` · <span style="color:var(--red)">−${fmt(ctrl.descuentoFaltas)} ${ctrl.nFaltas} falta(s)</span>`:''}${rep.total>0?` · −${fmt(rep.total)} vales`:''} · Neto <b style="color:var(--text)">${fmt(neto)}</b>`}</div>
-        </div>
-        ${!yaPago&&esPorHoras(e)&&!horasAprob(e,nomQ)?`<button class="btn btn-g btn-sm" data-nomasist="1" style="flex-shrink:0">Aprobar horas →</button>`:yaPago?`<span class="badge" style="background:var(--gbg);color:var(--grn);font-size:10px;flex-shrink:0">✓ Pagado</span>`:`<button class="btn btn-acc btn-sm" data-ppay="${e.id}" style="flex-shrink:0">Pagar</button>`}
+      // Cuatro cifras alineadas: asi se pueden comparar dos personas de un vistazo.
+      const faltaCtrl=esPorHoras(e)&&!horasAprob(e,nomQ);
+      const descTot=r2(ctrl.descuentoTotal);
+      const porQue=[ctrl.descuento>0?'no laborado '+ctrl.minNoLab+' min':'',
+                    ctrl.descuentoFaltas>0?(ctrl.nFaltas===1?'1 falta':ctrl.nFaltas+' faltas'):''].filter(Boolean).join(' · ');
+      return `<div class="nm-fila">
+        <div class="nm-nom"><b>${esc(e.nombre)}</b><span>${esc(e.cargo||'—')} · ${esPorHoras(e)?'por horas':'sueldo fijo'}</span></div>
+        ${faltaCtrl?`<div style="flex:1;font-size:11.5px;color:var(--amb)">Falta aprobar las horas de este periodo en Asistencia: sin eso el rol no tiene de dónde tomarlas.</div>`
+        :`<div class="nm-cif">
+          <div><span>Bruto</span><b>${fmt(bruto)}</b><i>${esPorHoras(e)?'horas aprobadas':'mitad del sueldo'}${e.decimo!==false?' + décimo':''}</i></div>
+          <div><span>Descuentos</span><b style="${descTot>0.005?'color:var(--red)':'color:var(--text3);font-weight:400'}">${descTot>0.005?'−'+fmt(descTot):'—'}</b><i>${porQue||'ninguno'}</i></div>
+          <div><span>Vales</span><b style="${rep.total>0.005?'color:var(--red)':'color:var(--text3);font-weight:400'}">${rep.total>0.005?'−'+fmt(rep.total):'—'}</b><i>${quedaDespues>0.005?'quedan '+fmt(quedaDespues):(rep.total>0.005?'se cancelan':'sin vales')}</i></div>
+          <div class="nm-neto"><span>Neto</span><b>${fmt(neto)}</b><i>${bonoDef>0?'incl. '+fmt(bonoDef)+' extra':'a recibir'}</i></div>
+        </div>`}
+        ${!yaPago&&faltaCtrl?`<button class="btn btn-g btn-sm" data-nomasist="1" style="flex-shrink:0">Aprobar horas →</button>`:yaPago?`<span class="badge" style="background:var(--gbg);color:var(--grn);font-size:10px;flex-shrink:0">✓ Pagado</span>`:`<button class="btn btn-acc btn-sm" data-ppay="${e.id}" style="flex-shrink:0">Pagar</button>`}
       </div>${extra}`;
     }).join('');
     // Días marcados «pagaderos aparte» en Asistencia que aún no tienen pago.
@@ -10267,7 +10371,7 @@ function rNomina(){
     // Cuántos controles de este periodo faltan por aprobar en Asistencia.
     const sinCtrl=activos.filter(e=>!pagoDePeriodo(e.id,nomMes,nomQ)&&!horasAprob(e,nomQ));
     const avisoCtrl=sinCtrl.length?`<div class="card" style="margin-bottom:12px;background:var(--bbg);border-color:var(--bbrd);display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between">
-      <span style="font-size:12px;color:var(--blu)"><b>${sinCtrl.length} control(es) de horas sin aprobar</b> en Asistencia: ${sinCtrl.map(e=>esc(e.nombre)).join(', ')}. Sin el control, el rol no tiene de dónde tomar las horas ni los descuentos.</span>
+      <span style="font-size:12px;color:var(--blu)"><b>${sinCtrl.length} ${sinCtrl.length===1?'control de horas sin aprobar':'controles de horas sin aprobar'}</b> en Asistencia: ${sinCtrl.map(e=>esc(e.nombre)).join(', ')}. Sin el control, el rol no tiene de dónde tomar las horas ni los descuentos.</span>
       <button class="btn btn-acc btn-sm" data-nomasist="1" style="flex-shrink:0">Ir a Asistencia →</button></div>`:'';
     const bandeja=pend.length?`<div class="card" style="margin-bottom:12px;background:var(--abg);border-color:var(--abrd)">
       <div style="font-weight:700;font-size:13px;color:var(--amb);margin-bottom:4px">Pendientes de Asistencia · ${pend.length}</div>
@@ -10295,7 +10399,7 @@ function rNomina(){
         </div>
         <div style="font-size:11px;color:var(--text3);margin-top:8px">${nomQ==='Q1'?'Quincena: del 1 al 15.':'Fin de mes: del 16 al último día.'} Cada pago es la mitad del sueldo más la mitad del décimo tercero mensualizado.</div>
       </div>
-      <div class="scard" style="margin-bottom:12px"><div class="slbl">Por pagar · ${perLabel(nomMes,nomQ)}</div><div class="sval">${fmt(totalNeto)}</div><div class="ssub">${porPagar.length} empleado(s) pendiente(s)${faltaOtro>0?` · faltan ${faltaOtro} en ${otroQ==='Q1'?'la quincena':'el fin de mes'}`:''}</div></div>
+      <div class="scard" style="margin-bottom:12px"><div class="slbl">Por pagar · ${perLabel(nomMes,nomQ)}</div><div class="sval">${fmt(totalNeto)}</div><div class="ssub">${porPagar.length} ${porPagar.length===1?'persona por pagar':'personas por pagar'}${faltaOtro>0?` · faltan ${faltaOtro} en ${otroQ==='Q1'?'la quincena':'el fin de mes'}`:''}</div></div>
       ${activos.length===0?`<div style="text-align:center;padding:36px;color:var(--text3)">No hay empleados activos.</div>`:filas}
     `;
   }
@@ -10344,7 +10448,7 @@ function rNomina(){
             <div class="as-chip"><span>Devengado</span><b>${b.devengado}</b></div>
             <div class="as-chip"><span>Gozado</span><b>${b.gozado}</b></div>
             ${b.comprometido?`<div class="as-chip"><span>Próximas</span><b style="color:var(--blu)">${b.comprometido}</b></div>`:''}
-            <div class="as-chip"><span>Saldo</span><b style="color:${b.saldo<0?'var(--red)':exceso?'var(--amb)':'var(--grn)'}">${b.saldo}</b><i>días calendario</i></div>
+            <div class="as-chip"><span>Saldo</span><b style="color:${b.saldo<0?'var(--red)':exceso?'var(--amb)':'var(--grn)'}">${Math.floor(b.saldo+1e-6)}</b><i>días calendario${Math.abs(b.saldo-Math.floor(b.saldo+1e-6))>0.005?' · exacto '+b.saldo:''}</i></div>
             ${!e.ingreso?'':`<button class="btn btn-acc btn-sm" data-vnew="${esc(e.id)}">+ Período</button>`}
           </div></div>
         ${!e.ingreso?'<div class="as-aviso">Sin fecha de ingreso no se puede calcular el derecho. Cárguela en <b>Empleados</b>.</div>':''}
@@ -10365,7 +10469,7 @@ function rNomina(){
     const pagos=[...NOM.pagos].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
     const total=pagos.reduce((s,p)=>s+(+p.neto||0),0);
     body=`
-      <div class="scard" style="margin-bottom:12px"><div class="slbl">Total pagado (histórico)</div><div class="sval">${fmt(total)}</div><div class="ssub">${pagos.length} pago(s)</div></div>
+      <div class="scard" style="margin-bottom:12px"><div class="slbl">Total pagado (histórico)</div><div class="sval">${fmt(total)}</div><div class="ssub">${pagos.length} ${pagos.length===1?'pago':'pagos'}</div></div>
       ${pagos.length===0?`<div style="text-align:center;padding:36px;color:var(--text3)">Aún no hay pagos registrados</div>`:
         pagos.map(p=>`<div class="card" style="margin-bottom:8px">
           <div style="display:flex;justify-content:space-between;align-items:start">
@@ -10375,7 +10479,10 @@ function rNomina(){
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-weight:800;font-size:15px">${fmt(p.neto)}</div>
-              <button class="btn btn-r btn-sm" data-pdel="${p.id}" style="margin-top:4px">Anular</button>
+              <div style="display:flex;gap:5px;margin-top:4px;justify-content:flex-end">
+                <button class="btn btn-g btn-sm" data-prol="${p.id}">🖨 Rol</button>
+                <button class="btn btn-r btn-sm" data-pdel="${p.id}">Anular</button>
+              </div>
             </div>
           </div>
           <div style="font-size:11px;color:var(--text3);margin-top:6px;border-top:1px solid var(--border);padding-top:6px">
@@ -10549,12 +10656,41 @@ function attachNomina(){
     }catch(err){ NOM.diasPagados=antesDP; NOM.anticipos=antesAnt; avisoError(msgError(err,'registrar el pago del día')); }
   }));
   mc.querySelector('[data-pcancel]')?.addEventListener('click',()=>{pagoEmpId=null;render();});
+  // 12-dic-2026: el neto se recalcula al teclear. Antes el boton conservaba el
+  // monto con el que se dibujo la pantalla, asi que podia cobrarse uno y
+  // mostrarse otro.
+  function nomRecalcular(empId){
+    const emp=empById(empId); if(!emp) return null;
+    const c=ctrlHoras(emp,nomQ), br=brutoPeriodo(emp,nomQ);
+    const bonoMan=parseFloat(document.getElementById('p-bono')?.value)||0;
+    const otrosMan=parseFloat(document.getElementById('p-otros')?.value)||0;
+    const disp=Math.max(0,r2(br+c.extra+bonoMan-c.descuentoTotal-otrosMan));
+    const rp=repartirAnticipos(empId,disp);
+    const nt=r2(disp-rp.total), qd=r2(antPendTotal(empId)-rp.total);
+    const ver=(id,on)=>{const el=document.getElementById(id); if(el) el.style.display=on?(id==='p-l-queda'?'block':'flex'):'none';};
+    const txt=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+    ver('p-l-bonoman',bonoMan>0.005);  txt('p-v-bonoman','+'+fmt(bonoMan));
+    ver('p-l-otrosman',otrosMan>0.005); txt('p-v-otrosman','−'+fmt(otrosMan));
+    ver('p-l-vales',rp.total>0.005);    txt('p-v-vales','−'+fmt(rp.total));
+    ver('p-l-queda',qd>0.005);          txt('p-v-queda',fmt(qd));
+    txt('p-neto',fmt(nt)); txt('p-btn-neto',fmt(nt));
+    return {bonoMan,otrosMan,disponible:disp,rep:rp,neto:nt,queda:qd,ctrl:c,bruto:br};
+  }
+  ['p-bono','p-otros'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('input',()=>nomRecalcular(el.dataset.emp));
+  });
   mc.querySelector('[data-pconfirm]')?.addEventListener('click',async e=>{
     const empId=e.target.dataset.pconfirm;const emp=empById(empId);if(!emp)return;
     if(pagoDePeriodo(empId,nomMes,nomQ)){alert('Ya existe un pago para este empleado en '+perLabel(nomMes,nomQ));return;}
     if(esPorHoras(emp)&&!horasAprob(emp,nomQ)){alert('Primero aprueba las horas de '+emp.nombre+' para '+perLabel(nomMes,nomQ)+' en Asistencia → Horas del periodo.');return;}
-    const bono=parseFloat(document.getElementById('p-bono').value)||0;
-    const otros=parseFloat(document.getElementById('p-otros').value)||0;
+    // Automatico (de Asistencia) + manual (tecleado aqui). El automatico se
+    // aplica siempre: para el sueldo fijo, el tiempo no laborado SE DESCUENTA.
+    const _ctrlP=ctrlHoras(emp,nomQ);
+    const bonoMan=parseFloat(document.getElementById('p-bono').value)||0;
+    const otrosMan=parseFloat(document.getElementById('p-otros').value)||0;
+    const bono=r2(_ctrlP.extra+bonoMan);
+    const otros=r2(_ctrlP.descuentoTotal+otrosMan);
     const metodo=document.getElementById('p-metodo').value;
     const nota=document.getElementById('p-nota').value.trim();
     // Bruto del periodo = mitad del sueldo + mitad del decimo mensualizado.
@@ -10570,10 +10706,13 @@ function attachNomina(){
     msg+=(esPorHoras(emp)?'Horas aprobadas:   ':'Mitad del sueldo:  ')+fmt(mitadSueldo(emp,nomQ))+'\n';
     diasPagPeriodo(emp,nomQ).forEach(x=>{msg+='Día '+x.dia.slice(8)+'-'+x.dia.slice(5,7)+' pagado aparte: +'+fmt(x.monto)+'\n';});
     if(emp.decimo!==false) msg+=(esPorHoras(emp)?'Décimo (÷ 12):     ':'Mitad del décimo:  ')+fmt(mitadDecimo(emp,nomQ))+'\n';
-    const _c=ctrlHoras(emp,nomQ);
-    if(bono) msg+=(_c.extra>0&&Math.abs(bono-_c.extra)<0.005?'Suplem./extraord.: +':'Bono:              +')+fmt(bono)+'\n';
-    if(otros) msg+=(_c.descuento>0&&Math.abs(otros-_c.descuento)<0.005?'Tiempo no laborado ('+_c.minNoLab+' min): -':'Otros descuentos:  -')+fmt(otros)+'\n';
-    if(_c.aprobado&&_c.minAtraso>0) msg+='(Atrasos del periodo: '+_c.minAtraso+' min'+((_c.faltas||[]).length?' · '+_c.faltas.length+' falta(s) aparte':'')+')\n';
+    const _c=_ctrlP;
+    if(_c.extra>0)            msg+='Suplem./extraord.: +'+fmt(_c.extra)+'\n';
+    if(bonoMan>0)             msg+='Bono adicional:    +'+fmt(bonoMan)+'\n';
+    if(_c.descuento>0)        msg+='No laborado ('+_c.minNoLab+' min): -'+fmt(_c.descuento)+'\n';
+    if(_c.descuentoFaltas>0)  msg+=_c.nFaltas+(_c.nFaltas===1?' falta:':' faltas:')+'          -'+fmt(_c.descuentoFaltas)+'\n';
+    if(otrosMan>0)            msg+='Otro descuento:    -'+fmt(otrosMan)+'\n';
+    if(_c.aprobado&&_c.minAtraso>0) msg+='(Atrasos del periodo: '+_c.minAtraso+' min)\n';
     if(totalAnticipos) msg+='Vales descontados: -'+fmt(totalAnticipos)+'\n';
     msg+='─────────────\nNETO A PAGAR:      '+fmt(neto)+'\n';
     if(queda>0.005) msg+='\nQuedan '+fmt(queda)+' en vales para el siguiente pago.\n';
@@ -10600,6 +10739,11 @@ function attachNomina(){
     NOM.pagos.push({id:pagoId,empId,empNombre:emp.nombre,mes:nomMes,periodo:nomQ,periodoId:perId(nomMes,nomQ),
       sueldo:+emp.sueldo||0,mitadSueldo:mitadSueldo(emp,nomQ),decimo:mitadDecimo(emp,nomQ),brutoPeriodo:bruto,
       antIds:pend.map(a=>a.id),antAplic:rep.aplic,totalAnticipos,bono,otros,neto,
+      // Desglose: lo automatico de Asistencia y lo tecleado a mano, por separado,
+      // para que el rol se pueda reimprimir diciendo exactamente lo mismo.
+      extraAuto:_ctrlP.extra, descNoLab:_ctrlP.descuento, descFaltas:_ctrlP.descuentoFaltas,
+      nFaltas:_ctrlP.nFaltas, minNoLab:_ctrlP.minNoLab, minAtraso:_ctrlP.minAtraso,
+      bonoManual:bonoMan, otrosManual:otrosMan,
       diasPag:diasPagPeriodo(emp,nomQ).map(x=>({id:x.id,dia:x.dia,monto:x.monto,nota:x.nota||''})),montoDiasPag:montoDiasPag(emp,nomQ),
       fecha:localISO(),metodo,nota,resp:turnoUser,respAuth:authUser(),gastoId,
       modalidad:esPorHoras(emp)?'hora':'fijo',horasId:(horasAprob(emp,nomQ)||{}).id||null,
@@ -10607,9 +10751,11 @@ function attachNomina(){
       ctrl:(()=>{const c=ctrlHoras(emp,nomQ);return c.aprobado?{minAtraso:c.minAtraso,minNoLab:c.minNoLab,
         faltas:c.faltas,anticipadas:c.anticipadas,extra:c.extra,descuento:c.descuento,aprobadoPor:c.resp,aprobadoEl:c.fecha}:null;})()});
     await sNOM();pagoEmpId=null;render();
+    if(confirm('Pago registrado.\n\n¿Imprimir el rol para que lo firme?')) nomImprimirRol(pagoId);
   });
 
   // Historial - anular pago (revierte anticipos a pendientes) con PIN
+  mc.querySelectorAll('[data-prol]').forEach(el=>el.addEventListener('click',()=>nomImprimirRol(el.dataset.prol)));
   mc.querySelectorAll('[data-pdel]').forEach(el=>el.addEventListener('click',async()=>{
     const p=NOM.pagos.find(x=>x.id===el.dataset.pdel);if(!p)return;
     const _autP=await pedirAutorizacionAdmin('Anular el pago de '+fmt(p.neto)+' a '+p.empNombre);
