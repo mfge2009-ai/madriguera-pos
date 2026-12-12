@@ -398,6 +398,46 @@ tr.as-det>td{background:var(--bg);padding:0 6px 10px;border-bottom:2px solid var
 .as-nota{font-size:10.5px;color:var(--text2);margin:1px 0 5px 86px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .as-marcas{margin:0 0 6px 86px;font-size:11px}
 .as-marcas>summary{cursor:pointer;color:var(--text3);font-size:10.5px}
+/* ── Tiras de pestañas y filtros en el celular (11-dic-2026) ──
+   Tenían overflow-x:auto: en el teléfono no se ve barra, así que las pestañas
+   de más quedaban cortadas y nadie sabía que existían. Ahora bajan de renglón. */
+.tiras{scrollbar-width:none}
+.tiras::-webkit-scrollbar{display:none}
+@media(max-width:760px){
+  .tiras{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:1px}
+  .tiras>button{flex:0 0 auto}
+  .inv-vistas{flex-wrap:wrap}
+  .rb{flex-wrap:wrap;align-items:flex-start;gap:6px 10px}
+  .tabla-sc table{font-size:10.5px}
+  .tabla-sc th,.tabla-sc td{padding:4px 2px!important}
+}
+/* ── Asistencia · una tarjeta por trabajador (9-dic-2026) ── */
+.ap-barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 13px;border-radius:var(--r);margin-bottom:12px;font-size:13px;line-height:1.4}
+.ap-barra b{font-weight:700}
+.ap-barra .ap-tot{margin-left:auto;font-size:11.5px;color:var(--text3);font-variant-numeric:tabular-nums}
+.ap-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:11px}
+.ap-card.ap-ojo{box-shadow:inset 3px 0 0 var(--amb)}
+.ap-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ap-nom{font-size:17px;font-weight:700;line-height:1.15}
+.ap-nom small{display:block;font-size:11px;font-weight:400;color:var(--text3);margin-top:1px}
+.ap-cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;margin:12px 0 11px}
+.ap-c{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:8px 11px}
+.ap-c>span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3)}
+.ap-c>b{display:block;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.22;margin:1px 0}
+.ap-c>i{display:block;font-style:normal;font-size:10.5px;color:var(--text2);font-variant-numeric:tabular-nums;line-height:1.4}
+.ap-c>i b{color:var(--text);font-weight:700}
+.ap-c.ap-off{background:transparent}
+.ap-c.ap-off>b{color:var(--text3);font-weight:400;font-size:17px}
+.ap-dias{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.ap-dias .as-mc{width:30px;height:38px;border-radius:5px}
+.ap-dias .as-mc>em{position:absolute;top:4px;left:0;right:0;text-align:center;font-style:normal;font-size:8px;line-height:1;color:rgba(0,0,0,.42)}
+.ap-dias .as-mc>span{inset:auto 0 4px 0;height:14px;line-height:14px;font-size:11px;font-weight:700;color:rgba(0,0,0,.62)}
+.ap-pend{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:12px;padding:7px 10px;border-radius:var(--rs);background:var(--abg);border:1px solid var(--abrd);margin-top:9px;color:var(--text)}
+.ap-pend.ap-rj{background:var(--rbg);border-color:var(--rbrd)}
+.ap-pend>span:first-child{flex:1;min-width:190px}
+.ap-pie{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-top:11px;padding-top:10px;border-top:1px solid var(--border)}
+.ap-pie em{font-style:normal;font-size:11px;color:var(--text3)}
+@media(max-width:620px){.ap-dias{gap:2px}.ap-dias .as-mc{width:19px;height:30px}.ap-dias .as-mc>em{display:none}.ap-nom{font-size:15px}.ap-c>b{font-size:20px}}
 .as-aviso{font-size:11.5px;background:var(--abg);color:var(--amb);border:1px solid var(--abrd);
   border-radius:var(--rs);padding:7px 10px;margin:9px 0 0;line-height:1.5}
 .as-aviso.as-ok{background:var(--gbg);color:var(--grn);border-color:var(--gbrd)}
@@ -890,7 +930,11 @@ const PCT_C_TXT=Math.round(PCT_CONSIGNANTE*100)+'%';
 const PCT_L_TXT=Math.round(PCT_LIBRERIA*100)+'%';
 const PLAZO_DIAS=120;
 let selT=null,selPay='Efectivo',cobConf=false,pagosParciales=[],modoParcial=false,itemSel=null,splitMode=false,splitItems={},cobrando=false,personaMode=false,personaActual=1,numPersonas=2,cancelModal=null;
-let editP=null,cajaConf=false,editStk=null,stkV='',prodSearch='';
+let editP=null,cajaConf=false,editStk=null,stkV='',prodSearch='',stkMotivo='';
+// Motivos de ajuste de stock (12-dic-2026). Lista cerrada: merma, consumo
+// interno, hurto y error de conteo son perdidas de distinta naturaleza y sin
+// tipificar no se pueden ni cuantificar ni atribuir.
+const STK_MOTIVOS=['Error de conteo','Merma o caducado','Consumo interno','Cortesía','Baja por daño','Faltante no explicado','Ingreso no registrado'];
 let view='pos',online=false;
 let descuento=0,descuentoTipo='monto',descuentoMotivo='',descuentoAutor='',descuentoAutorAuth='',descuentoAutId='';
 // CONTROL INTERNO: todo descuento exige motivo y PIN de autorizacion
@@ -1081,6 +1125,8 @@ const BIT_ETIQUETAS={
   inventario_inicial:'Inventario inicial: conteo físico aplicado al POS',
   ingreso_mercaderia:'Ingreso de mercaderia',
   ajuste_stock:'Ajuste de stock',
+  gasto_creado:'Gasto registrado',
+  gasto_modificado:'Gasto modificado por caja',
   ingreso_revisado:'Ingreso de mercaderia revisado',
   ingreso_alta_sumada:'Unidades sin alta sumadas al stock'
 };
@@ -1890,7 +1936,51 @@ function pintarVersion(){
 // Se compara la fecha del archivo que ESTA pantalla cargó (document.lastModified)
 // con la del archivo que el servidor entrega ahora. Si el servidor tiene uno más
 // nuevo, este equipo está corriendo algo viejo y hay que recargarlo.
-let _versionAvisada=false;
+let _versionAvisada=false, _versionNueva=false, _autoRecargado=false, _calentando=false;
+
+// Vuelve a pedir el archivo saltandose la cache y DEJA la copia nueva guardada
+// bajo la direccion limpia (sin ?v=). Asi el siguiente arranque en frio ya abre
+// la version nueva, sin que nadie tenga que borrar el acceso del telefono.
+async function calentarCache(){
+  if(_calentando) return false;
+  _calentando=true;
+  try{ const r=await fetch(location.pathname,{cache:'reload'}); return !!(r&&r.ok); }
+  catch(e){ return false; }
+  finally{ _calentando=false; }
+}
+function recargarLimpio(ok){
+  location.replace(ok?location.pathname:location.pathname+'?v='+Date.now());
+}
+// Se puede recargar sin interrumpir a nadie?  Ante la duda, no.
+// Ojo: el cobro, el cuadre y el formulario de gasto NO son modales, son paneles
+// movidos por banderas de estado. Hay que preguntar por cada uno, o una recarga
+// automatica borraria un conteo ciego a medio escribir o un cobro en curso.
+function posOcupado(){
+  try{
+    if(document.getElementById('tmodal')) return true;
+    if(document.querySelector('.modal-bg')) return true;
+    const m=document.querySelector('.inv-modal-bg');
+    if(m && getComputedStyle(m).display!=='none') return true;
+    // Cobro en curso
+    if(typeof cobrando!=='undefined' && cobrando) return true;
+    if(typeof cobConf!=='undefined' && cobConf) return true;
+    if(typeof splitMode!=='undefined' && splitMode) return true;
+    if(typeof modoParcial!=='undefined' && modoParcial) return true;
+    if(typeof pagosParciales!=='undefined' && pagosParciales && pagosParciales.length) return true;
+    // Mesa con consumo cargado
+    const t=(typeof selT!=='undefined'&&selT&&typeof T!=='undefined')?T.find(x=>x.id===selT):null;
+    if(t && t.order && t.order.length) return true;
+    // Cuadre de caja a medio escribir: el conteo ciego no se puede perder
+    if(typeof cjD!=='undefined' && cjD && (String(cjD.conteo||'').length ||
+       String(cjD.retiro||'').length || String(cjD.obs||'').length ||
+       Object.keys(cjD.lotes||{}).length)) return true;
+    // Formulario de gasto abierto
+    if(typeof gastoForm!=='undefined' && gastoForm) return true;
+    const ae=document.activeElement;
+    if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable)) return true;
+  }catch(e){ return true; }
+  return false;
+}
 async function revisarVersionPublicada(){
   try{
     if(!POS_FECHA || document.getElementById('aviso-version')) return;
@@ -1903,6 +1993,10 @@ async function revisarVersionPublicada(){
     if(isNaN(srv.getTime())) return;
     // Margen de 60 s: la cabecera y document.lastModified pueden diferir por redondeo
     if(srv.getTime()-POS_FECHA.getTime() < 60000) return;
+    _versionNueva=true;
+    // Deja la copia nueva en la cache de la direccion limpia: aunque nadie toque
+    // el aviso, el proximo arranque en frio ya trae la version nueva.
+    calentarCache();
     mostrarAvisoVersion(srv);
   }catch(e){}
 }
@@ -1918,7 +2012,11 @@ function mostrarAvisoVersion(srv){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
     '<button id="bver-rec" style="padding:8px 14px;background:#fff;color:#8b1a1a;border:none;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Actualizar ahora</button></div>';
   document.body.appendChild(b);
-  b.querySelector('#bver-rec').addEventListener('click',()=>{ location.replace(location.pathname+'?v='+Date.now()); });
+  b.querySelector('#bver-rec').addEventListener('click',async()=>{
+    const btn=b.querySelector('#bver-rec');
+    btn.disabled=true; btn.textContent='Actualizando\u2026';
+    recargarLimpio(await calentarCache());
+  });
   if(!_versionAvisada){
     _versionAvisada=true;
     try{ bitacora('version_vieja',{accion:'Esta pantalla corre una version vieja del POS (del '+posFechaTxt(POS_FECHA)+'); publicada la del '+posFechaTxt(srv)}); }catch(e){}
@@ -2477,6 +2575,22 @@ function subRT(){
   vigilarDocumentoViejo();
   setTimeout(revisarVersionPublicada, 8000);
   setInterval(revisarVersionPublicada, 15*60000);
+  // 11-dic-2026: en el celular y en la tablet la pantalla no se recarga nunca:
+  // el sistema la suspende y la despierta, y los temporizadores de fondo quedan
+  // frenados. Por eso se revisa tambien al volver al frente, al recuperar la red
+  // y al restaurarse desde la cache de navegacion. Y si ya sabiamos que hay una
+  // version nueva y nadie esta vendiendo, se recarga sola.
+  const alVolverAlFrente=()=>{
+    if(document.hidden) return;
+    revisarVersionPublicada();
+    if(_versionNueva && !_autoRecargado && !posOcupado()){
+      _autoRecargado=true;
+      calentarCache().then(recargarLimpio);
+    }
+  };
+  document.addEventListener('visibilitychange', alVolverAlFrente);
+  window.addEventListener('pageshow', e=>{ if(e.persisted) alVolverAlFrente(); });
+  window.addEventListener('online', ()=>{ revisarVersionPublicada(); });
   // Pantalla de cocina: lotes pendientes y listos recientes (no bloquea el POS)
   cocinaSuscribir(debouncedRender);
   // Fallback: show app after 4 seconds no matter what
@@ -4058,7 +4172,7 @@ function rProductos(){
   return `<div>
     <div class="rb" style="margin-bottom:10px">
       <span class="stitle" style="margin:0">Catálogo (${P.length})</span>
-      <div style="display:flex;gap:7px">
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
         <button class="btn btn-g" onclick="resincronizarCatalogo()" style="font-size:11px" title="Relee el catalogo completo desde la nube (unas 1.800 lecturas). Normalmente no hace falta: se sincroniza solo.">🔄 Resincronizar</button>
         <button class="btn btn-g" id="bpexportcat" style="font-size:11px">↓ Exportar</button>
         ${MI_ROL==='admin'?'<button class="btn btn-g" id="bpprecios" style="font-size:11px" title="Actualiza precios de venta desde la lista Excel/CSV del proveedor, cruzando por ISBN">💲 Actualizar precios</button>':''}
@@ -5244,7 +5358,7 @@ function rCaja(){
   const diferencia=conteoVal-deberia;
 
   const cierresAnteriores=S.filter(s=>s.esCierre&&s.date).sort((a,b)=>b.date.localeCompare(a.date));
-  const tabs=`<div style="display:flex;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto;scrollbar-width:none">
+  const tabs=`<div class="tiras" style="display:flex;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto;scrollbar-width:none">
     ${['resumen','gastos','contabilidad','cierre','reservas','apartados','historial','reconstruccion'].map(t=>`<button style="padding:8px 14px;border:none;background:none;cursor:pointer;font-size:12px;font-family:inherit;font-weight:${cajaTab===t?'700':'400'};color:${cajaTab===t?'var(--acc)':'var(--text2)'};border-bottom:${cajaTab===t?'2px solid var(--acc)':'2px solid transparent'};margin-bottom:-1px;white-space:nowrap" data-cajatab="${t}">${t==='resumen'?'Resumen':t==='gastos'?'Gastos':t==='contabilidad'?'📊 Contabilidad':t==='cierre'?(estadoCaja().e==='abierta'?'\uD83D\uDFE2 Cerrar caja':'\uD83D\uDD34 Abrir / cerrar caja'):t==='historial'?('Historial ('+cierresAnteriores.length+')'):t==='reservas'?('🎟 Reservas'+(resPorFacturar().filter(r=>r.fecha===today()).length?' ('+resPorFacturar().filter(r=>r.fecha===today()).length+')':'')):t==='apartados'?('\uD83D\uDCE6 Apartados'+(apAbiertos().length?' ('+apAbiertos().length+')':'')):'\uD83D\uDD0E Reconstrucci\u00f3n'}</button>`).join('')}
   </div>`;
 
@@ -5646,7 +5760,7 @@ function rReconstruccion(){
       <button class="btn btn-g btn-sm" id="rec-csv">\u2193 Exportar CSV</button>
     </div>
     <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${filas.length} d\u00edas con movimiento \u00b7 ${sinCuadre} sin cuadre \u00b7 ventas del per\u00edodo ${fmt(totVentas)}</div>
-    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+    <div class="tabla-sc" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
       <tr><th style="text-align:left;padding:6px;border-bottom:1.5px solid var(--border)">D\u00eda</th>
       <th style="text-align:right;padding:6px;border-bottom:1.5px solid var(--border)">Ventas</th>
       <th style="text-align:right;padding:6px;border-bottom:1.5px solid var(--border)">Efectivo</th>
@@ -5742,7 +5856,36 @@ function avisoSinCierre(){
 //  pantalla, el cierre, el historial y la reconstruccion.
 // ═══════════════════════════════════════════════════════════════
 const CJ_TOL=1.00;   // diferencia (USD) a partir de la cual la explicacion es obligatoria
-let cjD={fondo:null,fondoDia:null,conteo:'',conteoInicial:null,retiro:'',obs:'',fase:'contar',verDetalle:false,lotes:{},lotesIni:null,obsConc:''};
+let cjD={fondo:null,fondoDia:null,conteo:'',conteoInicial:null,retiro:'',obs:'',fase:'contar',verDetalle:false,lotes:{},lotesIni:null,obsConc:'',mesasDecision:null};
+
+// ── Mesas abiertas al cerrar el turno (12-dic-2026) ──────────────────
+// Cerrar la caja con consumo servido y sin cobrar deja un hueco que al dia
+// siguiente se tapa anulando lineas o dejando la mesa "limpia". El cuadre ya no
+// deja confirmar hasta que cada mesa se resuelva: se cobra, o se deja por
+// escrito que pasa al turno siguiente.
+const cjMesasAbiertas=()=>(typeof T==='undefined'?[]:T).filter(t=>t&&t.order&&t.order.length)
+  .map(t=>({id:t.id,nombre:t.name||'',items:t.order.length,
+    valor:_r2(t.order.reduce((a,i)=>a+(+i.price||0)*(+i.qty||0),0))}));
+function cjMesasHTML(){
+  const ms=cjMesasAbiertas();
+  if(!ms.length) return '';
+  const tot=_r2(ms.reduce((a,m)=>a+m.valor,0));
+  const d=cjD.mesasDecision;
+  const firmadas=new Set(((d&&d.mesas)||[]).map(x=>x.nombre));
+  const nuevas=ms.filter(m=>!firmadas.has(m.nombre));
+  if(d&&!nuevas.length) return `<div style="background:var(--abg);border:1px solid var(--abrd);border-radius:var(--r);padding:11px 13px;margin-bottom:12px;font-size:12px">
+    <b style="color:var(--amb)">${ms.length} mesa(s) pasan al turno siguiente · ${fmt(tot)}</b>
+    <div style="color:var(--text2);margin-top:4px">${esc(d.motivo)}</div>
+    <button class="btn btn-g btn-sm" id="cj-mesas-deshacer" style="margin-top:8px">Deshacer</button></div>`;
+  return `<div style="background:var(--rbg);border:1px solid var(--rbrd);border-radius:var(--r);padding:12px 14px;margin-bottom:12px">
+    <div style="font-weight:700;color:var(--red);font-size:13px">${ms.length} mesa(s) abierta(s) · ${fmt(tot)} sin cobrar</div>
+    <div style="font-size:11.5px;color:var(--text2);margin:5px 0 4px">Consumo servido que todavía no entró a la caja. Resuélvelo antes de cerrar: cóbralo, o déjalo por escrito para el turno siguiente.</div>
+    ${ms.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:6px 0;border-top:1px solid var(--rbrd)">
+      <span><b>${esc(m.nombre)}</b> · ${m.items} ítem(s)</span>
+      <span style="display:inline-flex;gap:8px;align-items:center"><b>${fmt(m.valor)}</b>
+        <button class="btn btn-ok btn-sm" data-cjmesa="${esc(String(m.id))}">Cobrar</button></span></div>`).join('')}
+    <button class="btn btn-g btn-sm" id="cj-mesas-pasar" style="margin-top:10px">Dejar constancia y pasarlas al turno siguiente</button></div>`;
+}
 const _r2=n=>Math.round((+n||0)*100)/100;
 // ── CIERRE DE LOTE: conciliacion de los medios que no son efectivo ──
 // 23-nov-2026. El arqueo solo cubria el efectivo. Una venta cobrada en efectivo
@@ -6007,6 +6150,7 @@ function rCuadre(){
       </div>
       <div class="fg" style="margin-bottom:12px"><label>Observación${peq?'':' <b style="color:var(--red)">(obligatoria: explica la diferencia)</b>'}</label>
         <input id="cj-obs" value="${esc(cjD.obs)}" placeholder="${peq?'Opcional':'¿Por qué no cuadra?'}"></div>
+      ${cjMesasHTML()}
       <div style="display:flex;gap:7px">
         <button class="btn btn-g" style="flex:1" id="cj-recontar">Volver a contar</button>
         <button class="btn btn-w" style="flex:2;padding:10px" id="cj-cerrar">Confirmar cierre</button>
@@ -6576,7 +6720,7 @@ function rApartadosPOS(){
       <b>${ven.length} apartado(s) vencido(s)</b> con ${fmt(ven.reduce((s,a)=>s+apAbonado(a.id),0))} ya abonados. Llama al cliente; si no viene, pásalo a saldo a favor.</div>`:''}
     ${lis.length?`<div style="background:#dcfce7;border:1px solid #86efac;border-radius:var(--rs);padding:8px 10px;margin-bottom:9px;font-size:11.5px;color:#1f6b45">
       <b>${lis.length} apartado(s) pagado(s)</b> esperando que el cliente los retire. Se factura al entregar.</div>`:''}
-    <div style="display:flex;gap:4px;margin-bottom:8px;overflow-x:auto">
+    <div class="tiras" style="display:flex;gap:4px;margin-bottom:8px;overflow-x:auto">
       ${tabs.map(t=>`<button class="btn btn-sm" style="font-size:10.5px;white-space:nowrap;${apTab===t[0]?'background:var(--acc);color:#fff;border:none;font-weight:700':'background:var(--card);border:1px solid var(--border);color:var(--text2)'}" data-aptab="${t[0]}">${t[1]}</button>`).join('')}
     </div>
     <input id="ap-busca" type="search" placeholder="Buscar por nombre, cédula o producto…" value="${esc(apBusca)}" style="width:100%;padding:8px 10px;border-radius:var(--rs);border:1.5px solid var(--b2);font-size:12px;font-family:inherit;margin-bottom:9px">
@@ -7172,6 +7316,21 @@ function attachCuadre(mc){
     cjD.fase='resultado'; render();
   });
   mc.querySelector('#cj-recontar')?.addEventListener('click',()=>{cjD.fase='contar';render();});
+  // Mesas abiertas al cerrar: cobrar una, o dejar constancia de todas (12-dic-2026)
+  mc.querySelectorAll('[data-cjmesa]').forEach(el=>el.addEventListener('click',()=>{
+    irA('pos',()=>{ selT=el.dataset.cjmesa; });
+  }));
+  mc.querySelector('#cj-mesas-pasar')?.addEventListener('click',()=>{
+    const ms=cjMesasAbiertas(); if(!ms.length){ render(); return; }
+    const mot=(prompt('¿Por qué quedan abiertas y pasan al turno siguiente? (obligatorio)')||'').trim();
+    if(mot.length<4){ alert('Escribe el motivo: es lo único que queda como constancia.'); return; }
+    cjD.mesasDecision={accion:'traspaso',motivo:mot,fecha:localISO(),
+      responsable:turnoUser,userAuth:authUser(),
+      total:_r2(ms.reduce((a,m)=>a+m.valor,0)),
+      mesas:ms.map(m=>({nombre:m.nombre,items:m.items,valor:m.valor}))};
+    render();
+  });
+  mc.querySelector('#cj-mesas-deshacer')?.addEventListener('click',()=>{ cjD.mesasDecision=null; render(); });
   mc.querySelector('#cj-cerrar')?.addEventListener('click',()=>cjCerrar(false));
   mc.querySelector('#cj-sinconteo')?.addEventListener('click',()=>cjCerrar(true));
   mc.querySelector('#cj-abrir')?.addEventListener('click',cjAbrir);
@@ -7210,6 +7369,20 @@ async function cjCerrar(sinConteo){
   const est=estadoCaja();
   if(est.e==='cerrada'){ render(); return; }
   const c=cjCalcular(est);
+  // 12-dic-2026: no se cierra el turno con consumo servido sin cobrar.
+  const _ms=cjMesasAbiertas();
+  let _mesDec=_ms.length?(cjD.mesasDecision||null):null;
+  if(_ms.length){
+    const _firm=new Set(((_mesDec&&_mesDec.mesas)||[]).map(x=>x.nombre));
+    const _nue=_ms.filter(m=>!_firm.has(m.nombre));
+    if(!_mesDec||_nue.length){
+      alert('No se puede cerrar el turno: hay '+_ms.length+' mesa(s) abierta(s) por '+
+        fmt(_r2(_ms.reduce((a,m)=>a+m.valor,0)))+'.\n\n'+
+        _ms.map(m=>'\u2022 '+m.nombre+': '+fmt(m.valor)).join('\n')+
+        '\n\nCóbralas, o usa «Dejar constancia y pasarlas al turno siguiente».');
+      return;
+    }
+  }
   let fondo=est.ap?(+est.ap.fondo||0):_cjNum(cjD.fondoDia);
   if(isNaN(fondo)) fondo=0;
   const esperado=_r2(fondo+c.efV+c.efI-c.efG);
@@ -7264,13 +7437,17 @@ async function cjCerrar(sinConteo){
       porMetodo:Object.fromEntries(Object.entries(c.porMetodo).map(([k,v])=>[k,_r2(v)])),
       ventasTotal:c.tot,nVentas:c.ventas.length,nGastosEf:c.gastos.length,ids:c.ids,
       sinConteo:!!sinConteo,autorizadoPor:autor?autor.email:null,motivoSinConteo:motivo||null,
+      mesasAbiertas:_ms.length?_ms.map(m=>({nombre:m.nombre,items:m.items,valor:m.valor})):null,
+      mesasTraspaso:_mesDec||null,
       abiertaPor:ap.user||'',responsable:turnoUser,userAuth:authUser(),obs,total:0,closed:false};
     await saveVenta(rec);
     bitacora(sinConteo?'cierre_caja_sin_conteo':'cierre_caja',{accion:sinConteo?('Cerro la caja del '+est.dia+' SIN conteo: '+motivo):('Cerro la caja: esperado '+fmt(esperado)+', contado '+fmt(conteo)+', diferencia '+fmt(dif)),
       esperado,conteo,diferencia:dif,retiro,obs,
       lotes:conc?conc.map(x=>x.metodo+': POS '+fmt(x.pos)+' / lote '+(x.vacio?'SIN CONCILIAR':fmt(x.lote)+' (dif '+(x.dif>0?'+':'')+fmt(x.dif)+')')).join(' | '):'',
-      conciliacionObs:concObs||''});
-    cjD={fondo:null,fondoDia:null,conteo:'',conteoInicial:null,retiro:'',obs:'',fase:'contar',verDetalle:false,lotes:{},lotesIni:null,obsConc:''};
+      conciliacionObs:concObs||'',
+      mesasAbiertas:_ms.length?(_ms.length+' mesa(s) por '+fmt(_r2(_ms.reduce((a,m)=>a+m.valor,0)))+' pasan al turno siguiente: '+
+        _ms.map(m=>m.nombre+' '+fmt(m.valor)).join(', ')+' \u00b7 '+((_mesDec&&_mesDec.motivo)||'')):''});
+    cjD={fondo:null,fondoDia:null,conteo:'',conteoInicial:null,retiro:'',obs:'',fase:'contar',verDetalle:false,lotes:{},lotesIni:null,obsConc:'',mesasDecision:null};
     render();
     if(!sinConteo) alert('✓ Caja cerrada. Diferencia: '+(dif>0?'+':'')+fmt(dif)+'\nQueda en caja: '+fmt(conteo-retiro));
   } finally { _cjOcupado=false; }
@@ -7325,10 +7502,28 @@ function attachCaja(){
         Object.assign(orig,cambios);
         gastoForm=false;editGasto=null;render();return;
       }
+      // 12-dic-2026: la caja corrige sola los gastos de hoy, pero la correccion
+      // deja rastro. Antes se modificaba el importe en silencio.
+      const _antesG=+orig.total||0, _antesM=orig.paymentMethod||'';
       gRec=orig; Object.assign(gRec,cambios);
+      if(_antesG!==monto||_antesM!==payM) bitacora('gasto_modificado',{
+        accion:'Corrigio el gasto "'+desc+'" de hoy: '+fmt(_antesG)+' '+_antesM+' \u2192 '+fmt(monto)+' '+payM,
+        gastoId:String(orig.id), montoAnterior:_antesG, montoNuevo:monto,
+        metodoAnterior:_antesM, metodoNuevo:payM, categoria:cat});
     } else {
       gRec={id:`g${Date.now()}`,esGasto:true,desc,cat,tipoGasto:catTipo(cat),total:monto,paymentMethod:payM,obs,proveedor,factura,date:localISO(),user:turnoUser,userAuth:authUser(),closed:false};
       S.push(gRec);
+      // ── CONTROL INTERNO (12-dic-2026) ─────────────────────────────
+      // Un gasto en efectivo inventado baja el efectivo esperado por el mismo
+      // valor: la caja cuadra exacta con menos dinero. No se pide clave (con una
+      // sola persona en caja eso paralizaria el servicio); el control es que
+      // quede firmado con la cuenta real en la bitacora, que nadie puede
+      // modificar ni borrar, y que se vea en Inicio el mismo dia.
+      bitacora('gasto_creado',{
+        accion:'Registro un gasto de '+fmt(monto)+' en '+payM+': "'+desc+'"'+
+               (payM==='Efectivo'?' (SALE DE LA CAJA)':'')+(factura?' \u00b7 respaldo '+factura:' \u00b7 SIN RESPALDO'),
+        gastoId:String(gRec.id), monto, metodo:payM, categoria:cat,
+        proveedor:proveedor||'', respaldo:factura||'', conRespaldo:!!factura, descripcion:desc});
     }
     if(gRec)saveVenta(gRec);
     gastoForm=false;editGasto=null;render();
@@ -7437,8 +7632,12 @@ function invFiltrados(){
 function invFila(p,admin){
   const t=stockTipo(p), id=esc(String(p.id));
   if(editStk===p.id) return `<div class="inv-row inv-edit"><div class="inv-prod"><div class="inv-n">${esc(p.name)}</div><div class="inv-c">Nuevo stock (unidades)</div></div>
-    <div class="inv-acc" style="grid-column:2/-1">
+    <div class="inv-acc" style="grid-column:2/-1;flex-wrap:wrap">
       <input id="si2" type="number" min="0" value="${esc(String(stkV))}" style="width:90px;padding:6px;border-radius:var(--rs);border:1.5px solid var(--b2);font-size:13px;text-align:center">
+      <select id="si2m" style="padding:6px;border-radius:var(--rs);border:1.5px solid var(--b2);font-size:12px;font-family:inherit;max-width:190px">
+        <option value="">¿Por qué cambia?…</option>
+        ${STK_MOTIVOS.map(m=>`<option value="${esc(m)}"${stkMotivo===m?' selected':''}>${esc(m)}</option>`).join('')}
+      </select>
       <button class="btn btn-ok btn-sm" data-svok="${id}">Guardar</button>
       <button class="btn btn-g btn-sm" id="bcs2">Cancelar</button></div></div>`;
   const badge = t==='sin' ? '<span class="badge" style="background:var(--bg3);color:var(--text3)">sin control</span>'
@@ -7536,17 +7735,30 @@ function attachInv(){
         {productoId:el.dataset.es, detalle:'Stock antes del cambio: '+el.dataset.sv+' uds'});
     if(!_aut)return;
     _aut.cerrar();
-    editStk=_p?_p.id:el.dataset.es; stkV=el.dataset.sv; render();
+    editStk=_p?_p.id:el.dataset.es; stkV=el.dataset.sv; stkMotivo=''; render();
     const i=document.getElementById('si2'); if(i){i.focus();i.select();}
   }));
-  mc.querySelector('#bcs2')?.addEventListener('click',()=>{editStk=null;render();});
+  mc.querySelector('#bcs2')?.addEventListener('click',()=>{editStk=null;stkMotivo='';render();});
   mc.querySelectorAll('[data-svok]').forEach(el=>el.addEventListener('click',async()=>{
     const v=parseInt(document.getElementById('si2')?.value); const p=P.find(x=>String(x.id)===el.dataset.svok);
     if(isNaN(v)||v<0){ alert('Ingresa una cantidad válida (0 o más).'); return; }
-    if(p){ const antes=+p.stock||0; await fijarStock(p.id,v); bitacora('ajuste_stock',{accion:'Fijo el stock de "'+p.name+'" en '+v+' (antes '+antes+')', productoId:String(p.id), antes, despues:v}); }
-    editStk=null; render();
+    const _mot=(document.getElementById('si2m')?.value||'').trim();
+    if(!_mot){ alert('Elige por qué cambia el stock.\n\nMerma, consumo interno y faltante son pérdidas distintas: sin tipificarlas no se pueden cuantificar ni atribuir.'); return; }
+    if(p){
+      const antes=+p.stock||0, dif=v-antes;
+      const costo=(typeof p.cost==='number')?p.cost:0;
+      const valor=_r2(Math.abs(dif)*costo);
+      await fijarStock(p.id,v);
+      bitacora('ajuste_stock',{
+        accion:'Fijo el stock de "'+p.name+'" en '+v+' (antes '+antes+'): '+(dif>0?'+':'')+dif+' uds'+
+               (costo>0?' por '+fmt(valor)+' al costo':' (sin costo cargado)')+' \u00b7 '+_mot,
+        productoId:String(p.id), producto:p.name, antes, despues:v, diferencia:dif,
+        motivo:_mot, costoUnitario:costo, valor, sentido:dif<0?'baja':'alta'});
+    }
+    editStk=null; stkMotivo=''; render();
   }));
   document.getElementById('si2')?.addEventListener('input',e=>stkV=e.target.value);
+  document.getElementById('si2m')?.addEventListener('change',e=>stkMotivo=e.target.value);
   mc.querySelectorAll('[data-ped]').forEach(el=>el.addEventListener('click',()=>{
     const p=P.find(x=>String(x.id)===el.dataset.ped); if(!p) return;
     editP=p.id; view='productos'; document.querySelectorAll('nav button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v==='productos')); render(); window.scrollTo(0,0);
@@ -8602,7 +8814,7 @@ function rReportes(){
     <!-- Productos vendidos -->
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <div style="font-size:12px;font-weight:700">Productos vendidos (${items.length})</div>
-      <div style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none">
+      <div class="tiras" style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none">
         ${cats.map(cat=>`<button style="padding:3px 10px;border-radius:20px;font-size:10px;font-weight:${repCatFilter===cat?'700':'400'};cursor:pointer;border:1px solid ${repCatFilter===cat?'var(--acc)':'var(--b2)'};background:${repCatFilter===cat?'var(--acl)':'var(--bg3)'};color:${repCatFilter===cat?'var(--acc)':'var(--text2)'};white-space:nowrap;font-family:inherit" data-repcat="${cat}">${cat}</button>`).join('')}
       </div>
     </div>
@@ -8708,7 +8920,7 @@ function rReportes(){
               <div style="text-align:right;flex-shrink:0"><div style="font-weight:700">${pr.uds} uds</div><div style="font-size:10px;color:var(--text3)">${fmt(pr.venta)}</div></div>
             </div>`).join('')}
             <div style="font-weight:600;font-size:11.5px;margin:10px 0 4px">D\u00eda por d\u00eda</div>
-            <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11.5px">
+            <div class="tabla-sc" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11.5px">
               <tr><th style="text-align:left;padding:4px;border-bottom:1px solid var(--border)">D\u00eda</th>
               <th style="text-align:right;padding:4px;border-bottom:1px solid var(--border)">Unidades</th>
               <th style="text-align:right;padding:4px;border-bottom:1px solid var(--border)">Venta</th></tr>
@@ -8918,7 +9130,7 @@ function rCorteProveedor(){
 function tablaCorteProveedor(columnas,filas,primeraNumerica){
   const celdas=(fila,tag)=>fila.map((v,j)=>`<${tag} style="text-align:${j>=primeraNumerica?'right':'left'};padding:5px 8px;border-bottom:1px solid var(--border)">${esc(j>primeraNumerica&&typeof v==='number'?fmt(v):v)}</${tag}>`).join('');
   return `<div class="rep-tabla-ayuda">Desliza la tabla para ver todos los importes.</div>
-    <div style="overflow-x:auto;margin-top:8px" tabindex="0" role="region" aria-label="Tabla de ventas">
+    <div class="tabla-sc" style="overflow-x:auto;margin-top:8px" tabindex="0" role="region" aria-label="Tabla de ventas">
     <table style="width:100%;min-width:${primeraNumerica===3?680:900}px;border-collapse:collapse;font-size:11.5px">
     <thead><tr>${celdas(columnas,'th')}</tr></thead>
     <tbody>${filas.map(f=>'<tr>'+celdas(f,'td')+'</tr>').join('')}</tbody>
@@ -9009,7 +9221,7 @@ function attachCorteProveedor(panel,rango,ventas,catFiltro){
           ${compras?'':`<button class="btn btn-g btn-sm" data-provacc="compras" style="font-size:10.5px">Cruzar con compras</button>`}
         </div>
       </div>
-      <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Ranking de proveedores">
+      <div class="tabla-sc" style="overflow-x:auto" tabindex="0" role="region" aria-label="Ranking de proveedores">
       <table style="width:100%;border-collapse:collapse;font-size:11.5px">
         <thead><tr>${th('Proveedor')}${th('Ítems',1)}${th('Uds vend.',1)}${compras?th('Uds ingr.',1):''}${th('Venta neta',1)}${th('%',1)}</tr></thead>
         <tbody>${porVenta.slice(0,tope).map(g=>{
@@ -10175,7 +10387,7 @@ function rNomina(){
 
   return `<div>
     <div class="stitle">💵 Nómina</div>
-    <div style="display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto">
+    <div class="tiras" style="display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto">
       ${tabs.map(([t,l])=>`<button style="padding:8px 14px;border:none;background:none;cursor:pointer;font-size:12px;font-family:inherit;font-weight:${nomTab===t?'700':'400'};color:${nomTab===t?'var(--acc)':'var(--text2)'};border-bottom:${nomTab===t?'2px solid var(--acc)':'2px solid transparent'};margin-bottom:-1px;white-space:nowrap" data-nomtab="${t}">${l}</button>`).join('')}
     </div>
     ${body}
@@ -10621,7 +10833,7 @@ function rAsist(){
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-g btn-sm" id="as-reloj" title="Abre la pantalla con el código QR que escanean los trabajadores">🖥 Pantalla del QR</button>
       <button class="btn btn-acc btn-sm" id="as-nuevamarca">+ Registrar marca</button></div></div>
     ${ASIST.err?`<div class="card" style="background:var(--rbg);color:var(--red);font-size:12px;margin-bottom:10px">${esc(ASIST.err)}</div>`:''}
-    <div style="display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto">
+    <div class="tiras" style="display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto">
       ${tabs.map(([t,l])=>`<button style="padding:8px 14px;border:none;background:none;cursor:pointer;font-size:12px;font-family:inherit;font-weight:${asistTab===t?'700':'400'};color:${asistTab===t?'var(--acc)':'var(--text2)'};border-bottom:${asistTab===t?'2px solid var(--acc)':'2px solid transparent'};margin-bottom:-1px;white-space:nowrap" data-astab="${t}">${l}</button>`).join('')}
     </div>
     ${asistCorr?rAsistCorr():''}
@@ -10707,8 +10919,8 @@ function asistAlmuerzosPendientes(marcas,mes,q){
 }
 function rAsistAlmuerzos(turnos){
   if(!turnos.length) return '';
-  return `<details class="card" id="ap-almuerzos" style="margin-bottom:12px">
-    <summary style="cursor:pointer;font-weight:700">Revisar almuerzos sin marcar (${turnos.length})</summary>
+  return `<details id="ap-almuerzos" style="margin-top:6px">
+    <summary style="cursor:pointer;font-size:11.5px;color:var(--text3)">Revisar almuerzos sin marcar (${turnos.length})</summary>
     <p style="font-size:12px;color:var(--text2)">Selecciona los turnos para los que quieres registrar el mismo almuerzo real. El cálculo ya aplica 30 minutos automáticos a los turnos que reúnen las condiciones.</p>
     <div class="fgrid">
       <div class="fg"><label for="ap-alm-hora">Hora de inicio</label><input id="ap-alm-hora" type="time"></div>
@@ -10837,89 +11049,59 @@ function rAsistPeriodo(){
   const comp=AC.dispositivosCompartidos(asistPerData.marcas.filter(m=>AC.diaDe(m.ts)>=desde&&AC.diaDe(m.ts)<=hasta));
   const almuerzos=asistAlmuerzosPendientes(asistPerData.marcas,asistPerMes,asistPerQ);
 
-  // Un solo cálculo por persona: lo leen el panel, el semáforo, la tabla y el detalle.
+  // Un solo cálculo por persona: lo leen la barra, la tarjeta y el detalle.
   const RS=pers.map(p=>{const R=asistResumen(p,asistPerData.marcas,desde,hasta);
     return {p,R,emp:R.emp,rej:asistRejilla(p,R,desde,hasta),
       apr:R.emp?horasDe(R.emp.id,perIdA):null,
       pagado:R.emp?pagoDePeriodo(R.emp.id,asistPerMes,asistPerQ):null};});
 
-  // ── 1 · Panel de indicadores ────────────────────────────────
-  const T=(f)=>RS.reduce((s,x)=>s+f(x),0);
-  const kpi=(k,v,sub,col)=>`<div class="card" style="padding:10px 13px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3)">${k}</div>
-    <div style="font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25${col?';color:'+col:''}">${v}</div>
-    <div style="font-size:10.5px;color:var(--text3)">${sub}</div></div>`;
-  const nAtrDias=T(x=>x.R.atrasos.length), nFaltas=T(x=>x.R.faltas.length);
-  const panel=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">
-    ${kpi('Atrasos de la quincena',T(x=>x.R.minAtraso)+' min',nAtrDias+' día(s) con atraso','var(--amb)')}
-    ${kpi('Tiempo no laborado',T(x=>x.R.minNoLab)+' min','faltó para completar la jornada','var(--red)')}
-    ${kpi('Suplementarias',AC.fmtMin(T(x=>x.R.tot.sup50+x.R.tot.sup100)),'conservan su recargo','var(--blu)')}
-    ${kpi('Faltas de día completo',nFaltas,nFaltas?'día(s) completo(s) sin trabajar':'ninguna',nFaltas?'var(--red)':'var(--grn)')}
-    ${kpi('Controles aprobados',RS.filter(x=>x.apr).length+' de '+RS.length,'el pago se calcula en Nómina',RS.every(x=>x.apr)?'var(--grn)':'var(--blu)')}
-  </div>`;
-
-  // ── 2 · Semáforo de cierre ──────────────────────────────────
-  const chips=[];
-  const listaSS=RS.flatMap(x=>x.R.sinSalida.map(a=>x.p.nombre+' '+AC.diaDe(a.ts).slice(8)));
-  const listaFal=RS.flatMap(x=>x.R.faltas.map(f=>x.p.nombre+' '+f.dia.slice(8)));
-  const listaFer=RS.flatMap(x=>x.R.feriadosPend.map(f=>x.p.nombre+' '+f.dia.slice(8)));
-  const porAprobar=RS.filter(x=>x.emp&&!x.pagado&&!x.apr);
-  if(listaSS.length) chips.push(['⛔',listaSS.length+' salida(s) sin registrar',listaSS.join(', '),'var(--red)']);
-  if(listaFal.length) chips.push(['🔴',listaFal.length+' falta(s) por justificar',listaFal.join(', '),'var(--red)']);
-  if(listaFer.length) chips.push(['💵',listaFer.length+' feriado(s) por pagar',listaFer.join(', '),'var(--amb)']);
-  if(porAprobar.length) chips.push(['✍',porAprobar.length+' por aprobar el control de horas',porAprobar.map(x=>x.p.nombre).join(', '),'var(--blu)']);
-  // Camino del cierre: Asistencia certifica el tiempo, Nómina paga.
-  const nAprob=RS.filter(x=>x.apr).length, nPagados=RS.filter(x=>x.pagado).length;
-  // Solo bloquean el paso 1 los pendientes que dejan las CIFRAS mal: un turno
-  // sin salida (no se paga hasta registrarla) y un feriado sin marcar (sus horas
-  // seguirían sumando). Una falta es un hecho ya registrado, no un pendiente.
-  const paso=(listaSS.length||listaFer.length)?1:(nAprob<RS.length?2:3);
-  const pasoTxt=[['1','Revisar el tiempo'],['2','Aprobar los controles'],['3','Pagar en Nómina']];
-  const stepper=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px">
-    ${pasoTxt.map(([n,t],i)=>{const k=i+1, hecho=k<paso, aqui=k===paso;
-      return `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;
-        background:${aqui?'var(--acc)':hecho?'var(--gbg)':'var(--bg3)'};
-        color:${aqui?'#fff':hecho?'var(--grn)':'var(--text3)'};
-        font-weight:${aqui?'700':'400'};border:1px solid ${aqui?'var(--acc)':hecho?'var(--gbrd)':'var(--border)'}">
-        ${hecho?'✓':n} ${t}</span>`;}).join('<span style="color:var(--b2)">→</span>')}
-    ${paso===3?`<button class="btn btn-acc btn-sm" data-asnomina="1">Ir a Nómina a pagar →</button>`
-      :`<span style="color:var(--text3)">${nAprob} de ${RS.length} control(es) aprobado(s)${nPagados?' · '+nPagados+' ya pagado(s)':''}</span>`}
-  </div>`;
-  const semaforo=chips.length
-    ? `<div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:11px 13px;border-radius:var(--r);background:var(--abg);border:1px solid var(--abrd);margin-bottom:12px">
-        <span style="font-weight:700;font-size:13px;color:var(--amb)">Para cerrar ${esc(perLabel(asistPerMes,asistPerQ).split(' · ')[0])} falta:</span>
-        ${chips.map(([i,t,tt])=>`<span class="badge" style="background:var(--bg2);border:1px solid var(--abrd);font-size:11.5px;padding:4px 11px" title="${esc(tt)}">${i} <b>${esc(t)}</b></span>`).join('')}</div>`
-    : `<div style="padding:10px 13px;border-radius:var(--r);background:var(--gbg);border:1px solid var(--gbrd);color:var(--grn);font-size:12.5px;font-weight:700;margin-bottom:12px">✓ Nada pendiente: el periodo está listo para aprobar y pagar.</div>`;
-
-  // Los pendientes del semáforo, con su botón, para resolverlos aquí mismo.
-  const accionables=[];
-  for(const x of RS){
-    for(const a of x.R.sinSalida) accionables.push({rojo:1,
-      txt:esc(x.p.nombre)+' · sin marca de salida desde el '+AC.diaDe(a.ts)+' a las '+AC.horaDe(a.ts)+' — no se paga hasta registrarla',
-      btn:x.pagado?'':asistBotonSalida(x.p.uid,a.ts)});
-    for(const f of x.R.feriadosPend) accionables.push({rojo:0,
-      txt:esc(x.p.nombre)+' · feriado '+f.dia+' trabajado ('+AC.fmtMin(f.min)+'), sin marcar como pagadero aparte',
-      btn:x.pagado?'':`<button class="btn btn-acc btn-sm" style="font-size:10px;padding:3px 9px" data-ap-pagdia="${esc(x.p.uid)}" data-dia="${f.dia}" data-min="${f.min}">Marcar aparte</button>`});
-    for(const f of x.R.faltas) accionables.push({rojo:1,
-      txt:esc(x.p.nombre)+' · falta de día completo el '+f.dia+' — justifíquela, impútela a vacaciones o descuéntela en Nómina',btn:''});
+  // ── Una sola barra arriba: ¿puedo cerrar esta quincena? ──────
+  // Reemplaza al panel de KPI, al stepper y al semáforo: los pendientes
+  // se resuelven en la tarjeta de quien los tiene, no en una lista aparte.
+  const nSS=RS.reduce((s,x)=>s+x.R.sinSalida.length,0);
+  const nFer=RS.reduce((s,x)=>s+x.R.feriadosPend.length,0);
+  const sinFicha=RS.filter(x=>!x.emp).length;
+  const vivos=RS.filter(x=>x.emp&&!x.pagado), nAprob=vivos.filter(x=>x.apr).length;
+  const minTot=RS.reduce((s,x)=>s+x.R.minAtraso,0);
+  const totTxt=`<span class="ap-tot">atraso de toda la quincena: <b style="color:var(--amb)">${minTot} min</b></span>`;
+  const ferDias=cfgV.feriadoAparte===true
+    ?(cfgV.feriados||[]).filter(d=>d>=desde&&d<=hasta).map(d=>({d,l:asistFeriadoPendientes(d)})).filter(o=>o.l.length):[];
+  let barra;
+  if(nSS||nFer||sinFicha){
+    const f=[];
+    if(nSS) f.push('<b>'+nSS+'</b> '+(nSS===1?'salida sin registrar':'salidas sin registrar'));
+    if(nFer) f.push('<b>'+nFer+'</b> '+(nFer===1?'feriado por marcar':'feriados por marcar'));
+    if(sinFicha) f.push('<b>'+sinFicha+'</b> '+(sinFicha===1?'persona sin ficha de Nómina':'personas sin ficha de Nómina'));
+    barra=`<div class="ap-barra" style="background:var(--abg);border:1px solid var(--abrd)">
+      <b style="color:var(--amb)">Antes de cerrar falta resolver:</b><span>${f.join(' · ')}</span>
+      ${ferDias.map(o=>`<button class="btn btn-acc btn-sm" data-ap-ferall="${o.d}">Marcar el feriado ${o.d.slice(8)} a todos (${o.l.length})</button>`).join('')}
+      <span style="font-size:11.5px;color:var(--text3)">lo demás se resuelve en la tarjeta de cada persona</span>${totTxt}</div>`;
+  } else if(!vivos.length){
+    barra=`<div class="ap-barra" style="background:var(--gbg);border:1px solid var(--gbrd)">
+      <b style="color:var(--grn)">✓ Quincena cerrada.</b><span>Ya está pagada en Nómina.</span>${totTxt}</div>`;
+  } else if(nAprob<vivos.length){
+    barra=`<div class="ap-barra" style="background:var(--bbg);border:1px solid var(--bbrd)">
+      <b style="color:var(--blu)">Nada pendiente.</b><span>Falta aprobar ${vivos.length-nAprob} de ${vivos.length} ${vivos.length===1?'control de horas':'controles de horas'}: el botón está al pie de cada tarjeta.</span>${totTxt}</div>`;
+  } else {
+    barra=`<div class="ap-barra" style="background:var(--gbg);border:1px solid var(--gbrd)">
+      <b style="color:var(--grn)">✓ ${vivos.length===1?'El control está aprobado':'Los '+vivos.length+' controles están aprobados'}.</b><span>El pago se calcula en Nómina con la tarifa vigente.</span>
+      <button class="btn btn-acc btn-sm" data-asnomina="1">Ir a Nómina a pagar →</button>${totTxt}</div>`;
   }
-  const pendientes=accionables.length?`<div class="card" style="margin-bottom:10px;padding:9px 12px">
-    ${accionables.map(a=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px;padding:3px 0;color:${a.rojo?'var(--red)':'var(--amb)'}">
-      <span style="flex:1;min-width:200px">• ${a.txt}</span>${a.btn}</div>`).join('')}</div>`:'';
+  const avisoComp=comp.length?`<div class="card" style="background:var(--rbg);color:var(--red);font-size:12px;margin-bottom:11px">⚠ En este periodo hubo celulares usados por más de una persona: ${comp.map(c=>c.uids.map(u=>esc((ASIST.per[u]||{}).nombre||u)).join(' y ')).join('; ')}.</div>`:'';
 
-  const ferBanner=cfgV.feriadoAparte===true?(cfgV.feriados||[]).filter(d=>d>=desde&&d<=hasta).map(d=>{const l=asistFeriadoPendientes(d);
-    return l.length?`<div class="card" style="margin-bottom:10px;background:var(--abg);color:var(--amb);font-size:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><span><b>Feriado ${d}</b>: trabajaron ${l.map(x=>esc(x.emp.nombre)).join(', ')}. Marque el día para que sus horas no sumen a la quincena; el pago se ingresa en Nómina.</span><button class="btn btn-acc btn-sm" data-ap-ferall="${d}">Marcar el feriado a todos (${l.length})</button></div>`:'';}).join(''):'';
-  const avisoComp=comp.length?`<div class="card" style="background:var(--rbg);color:var(--red);font-size:12px;margin-bottom:10px">⚠ En este periodo hubo celulares usados por más de una persona: ${comp.map(c=>c.uids.map(u=>esc((ASIST.per[u]||{}).nombre||u)).join(' y ')).join('; ')}.</div>`:'';
-
-  // ── 3 · Tabla maestra ───────────────────────────────────────
-  const num=(v,txt,cls)=>`<td class="as-n${v>0.004?(cls?' '+cls:''):' as-cero'}">${v>0.004?txt:'—'}</td>`;
-  const filas=RS.map((x,i)=>{
+  // ── Una tarjeta por trabajador ───────────────────────────────
+  const tarjetas=RS.map(x=>{
     const {p,R,emp,apr,pagado}=x, t=R.tot;
-    const abierto=asistDetalle===p.uid;
-    const est=R.sinSalida.length||R.feriadosPend.length||R.faltas.length?['Pendiente','var(--abg)','var(--amb)']
-      :!emp?['Sin ficha','var(--rbg)','var(--red)']
+    const abierto=asistDetalle===p.uid, porHora=!!(emp&&emp.modalidad==='hora');
+    const bloq=R.sinSalida.length||R.feriadosPend.length;
+    const est=!emp?['Sin ficha de Nómina','var(--rbg)','var(--red)']
       :pagado?['✓ Pagado','var(--gbg)','var(--grn)']
-      :apr?['✓ Aprobado','var(--gbg)','var(--grn)']:['Por aprobar','var(--bbg)','var(--blu)'];
-    const minical='<div style="display:flex;gap:2.5px">'+x.rej.map(d=>{
+      :bloq?['Por revisar','var(--abg)','var(--amb)']
+      :apr?['✓ Control aprobado','var(--gbg)','var(--grn)']
+      :['Por aprobar','var(--bbg)','var(--blu)'];
+
+    // El periodo en 15 celdas, legibles: letra del día y número.
+    const cal='<div class="ap-dias">'+x.rej.map(d=>{
       const tt=[d.dia.slice(8)+' '+DOW3[+d.dow]];
       if(d.esFer) tt.push('feriado');
       tt.push(d.hor?'horario '+d.hor.ini+'–'+d.hor.fin:'descanso');
@@ -10929,48 +11111,67 @@ function rAsistPeriodo(){
       if(d.c) tt.push(AC.fmtMin(d.c.total)+' pagables de '+AC.fmtMin(d.pactada));
       if(d.atraso) tt.push('ATRASO '+d.atraso+' min');
       if(d.anticipada) tt.push('salió '+d.anticipada+' min antes');
-      if(d.noLab) tt.push('tiempo no laborado '+d.noLab+' min');
+      if(d.noLab) tt.push('no laborado '+d.noLab+' min');
       if(d.c&&d.c.tol>0) tt.push(Math.round(d.c.tol)+' min de más tolerados');
       if(d.alm) tt.push('almuerzo automático 30 min');
       if(d.falta) tt.push('FALTA de día completo');
       if(d.sinSalida) tt.push('sin marca de salida');
       if(d.pagado) tt.push('pagadero aparte'+(diaApartePagado(d.pagado)?' · pagado':' · pago pendiente'));
       if(d.ferPend) tt.push('feriado trabajado, sin marcar aparte');
-      return `<div class="as-mc as-${asistClaseDia(d)}" title="${esc(tt.join(' · '))}"><span>${d.dia.slice(8)}</span></div>`;
+      return `<div class="as-mc as-${asistClaseDia(d)}" title="${esc(tt.join(' · '))}"><em>${DOW3[+d.dow]}</em><span>${d.dia.slice(8)}</span></div>`;
     }).join('')+'</div>';
-    return `<tr class="as-fila${abierto?' as-abierta':''}" data-apdet="${esc(p.uid)}">
-      <td><div style="font-weight:700;font-size:13.5px;line-height:1.2">${esc(p.nombre||'—')}${p.activo!==true?' <span class="badge" style="font-size:9px">inactivo</span>':''}
-        <div style="font-weight:400;font-size:10.5px;color:var(--text3)">${emp?esc(emp.cargo||'—')+' · '+(emp.modalidad==='hora'?'por horas':'sueldo fijo'):'<span style="color:var(--amb)">sin ficha de Nómina</span>'}</div></div></td>
-      <td>${minical}</td>
-      <td class="as-n as-sep${R.minAtraso?'':' as-cero'}">${R.minAtraso
-        ?`<div class="as-min">${R.minAtraso} min</div><div class="as-det-dias">${R.atrasos.map(a=>'<span>'+a.dia.slice(8)+'</span>·<b>'+a.min+'′</b>').join('&nbsp; ')}</div>`
-        :'sin atrasos'}</td>
-      <td class="as-n${R.minNoLab?'':' as-cero'}">${R.minNoLab
-        ?`<div class="as-min as-red">${R.minNoLab} min</div><div class="as-det-dias">${R.diasNoLab.map(d=>'<span>'+d.dia.slice(8)+'</span>·<b>'+d.min+'′</b>').join('&nbsp; ')}</div>`
-        :'—'}</td>
-      ${num(t.total,AC.fmtMin(t.total),'as-sep')}
-      <td class="as-n as-opt${t.noc>0.004?'':' as-cero'}">${t.noc>0.004?AC.fmtMin(t.noc):'—'}</td>
-      ${num(t.sup50+t.sup100,AC.fmtMin(t.sup50+t.sup100),'as-blu')}
-      <td class="as-n as-opt${t.ext>0.004?'':' as-cero'}">${t.ext>0.004?AC.fmtMin(t.ext):'—'}</td>
-      <td class="as-n as-sep${R.faltas.length?' as-red':' as-cero'}">${R.faltas.length
-        ?`<div class="as-min as-red">${R.faltas.length}</div><div class="as-det-dias">${R.faltas.map(f=>'<span>'+f.dia.slice(8)+'</span>').join('&nbsp; ')}</div>`
-        :'—'}${R.faltasImputadas.length?`<div class="as-det-dias as-blu">${R.faltasImputadas.length} a vacaciones</div>`:''}</td>
-      <td><span class="badge" style="background:${est[1]};color:${est[2]}">${est[0]}</span></td>
-    </tr>${abierto?`<tr class="as-det"><td colspan="10">${rAsistDetalle(x,desde,hasta)}</td></tr>`:''}`;
+
+    // Las cuatro cifras de las que depende la revisión.
+    const dd=l=>l.map(a=>a.dia.slice(8)+(a.min!=null?' <b>'+a.min+'′</b>':'')).join(' · ');
+    const sup=t.sup50+t.sup100;
+    const cif=`<div class="ap-cifras">
+      <div class="ap-c${R.minAtraso?'':' ap-off'}"><span>Atraso</span>
+        <b${R.minAtraso?' style="color:var(--amb)"':''}>${R.minAtraso?R.minAtraso+' min':'ninguno'}</b>
+        <i>${R.atrasos.length?dd(R.atrasos):'llegó a su hora'}</i></div>
+      <div class="ap-c${R.minNoLab?'':' ap-off'}"><span>No laborado</span>
+        <b${R.minNoLab?' style="color:var(--red)"':''}>${R.minNoLab?R.minNoLab+' min':'—'}</b>
+        <i>${R.minNoLab?(porHora?'ya va descontado: se paga solo lo trabajado':'se descuenta en Nómina'):'completó la jornada'}</i></div>
+      <div class="ap-c${R.faltas.length?'':' ap-off'}"><span>Faltas</span>
+        <b${R.faltas.length?' style="color:var(--red)"':''}>${R.faltas.length||'—'}</b>
+        <i>${R.faltas.length?R.faltas.map(f=>f.dia.slice(8)).join(' · ')+' · día completo':'ninguna'}${R.faltasImputadas.length?'<br>'+R.faltasImputadas.length+' imputada(s) a vacaciones':''}</i></div>
+      <div class="ap-c"><span>Horas pagables</span>
+        <b>${AC.fmtMin(t.total)}</b>
+        <i>${[sup>0.004?'supl. '+AC.fmtMin(sup):'',t.ext>0.004?'extraord. '+AC.fmtMin(t.ext):'',t.noc>0.004?'noct. '+AC.fmtMin(t.noc):''].filter(Boolean).join(' · ')||'solo ordinarias'}</i></div>
+    </div>`;
+
+    // Sus pendientes, con el botón que los resuelve, donde corresponden.
+    const pend=[];
+    if(!emp) pend.push([1,'No tiene ficha de Nómina vinculada: este control no llega al rol de pago. Vincúlela en la pestaña <b>Personal</b>.','']);
+    for(const a of R.sinSalida) pend.push([1,'Falta la marca de salida del <b>'+AC.diaDe(a.ts).slice(8)+'</b> (entró '+AC.horaDe(a.ts)+'). Ese turno no se paga hasta registrarla.',pagado?'':asistBotonSalida(p.uid,a.ts)]);
+    for(const f of R.feriadosPend) pend.push([0,'Feriado del <b>'+f.dia.slice(8)+'</b> trabajado ('+AC.fmtMin(f.min)+'), sin marcar como pagadero aparte: sus horas todavía suman a la quincena.',pagado?'':`<button class="btn btn-acc btn-sm" data-ap-pagdia="${esc(p.uid)}" data-dia="${f.dia}" data-min="${f.min}">Marcar aparte</button>`]);
+    for(const f of R.faltas) pend.push([0,'Falta de día completo el <b>'+f.dia.slice(8)+'</b>. Déjela así para que se descuente en Nómina, o ábrala en el día por día para imputarla a vacaciones.','']);
+    if(apr&&!pagado&&(Math.abs(((apr.min||{}).total||0)-t.total)>0.005||(apr.minNoLab||0)!==R.minNoLab||(apr.nFaltas||0)!==R.faltas.length))
+      pend.push([0,'El cálculo cambió desde que aprobó el control (ahora '+AC.fmtMin(t.total)+', no laborado '+R.minNoLab+' min, '+R.faltas.length+(R.faltas.length===1?' falta':' faltas')+'). Vuelva a aprobarlo para que la Nómina tome los valores nuevos.',`<button class="btn btn-acc btn-sm" data-apaprobar="${esc(p.uid)}">Volver a aprobar</button>`]);
+    const pendH=pend.map(a=>`<div class="ap-pend${a[0]?' ap-rj':''}"><span>${a[1]}</span>${a[2]}</div>`).join('');
+
+    const der=!emp?''
+      :pagado?`<em>Pagado en Nómina el ${esc(new Date(pagado.fecha).toLocaleDateString('es-EC'))}: el control quedó cerrado.</em>`
+      :apr?`<em>Aprobado el ${esc(new Date(apr.fecha).toLocaleDateString('es-EC'))} por ${esc(apr.resp||'')}</em><button class="btn btn-g btn-sm" data-apaprobar="${esc(p.uid)}">Volver a aprobar</button>`
+      :`<button class="btn btn-acc btn-sm" data-apaprobar="${esc(p.uid)}">Aprobar el control de horas</button>`;
+
+    return `<div class="ap-card${bloq&&emp?' ap-ojo':''}">
+      <div class="ap-top">
+        <div class="ap-nom">${esc(p.nombre||'—')}${p.activo!==true?' <span class="badge" style="font-size:9px;vertical-align:middle">inactivo</span>':''}
+          <small>${emp?esc(emp.cargo||'—')+' · '+(porHora?'por horas':'sueldo fijo'):'sin ficha de Nómina'}</small></div>
+        <span class="badge" style="background:${est[1]};color:${est[2]};font-size:11px;padding:4px 10px">${est[0]}</span>
+      </div>${cif}${cal}${pendH}
+      <div class="ap-pie">
+        <button class="btn btn-g btn-sm" data-apdet="${esc(p.uid)}">${abierto?'▴ Ocultar el día por día':'▾ Ver día por día'}</button>
+        <span style="display:inline-flex;gap:9px;align-items:center;flex-wrap:wrap">${der}</span>
+      </div>${abierto?`<div style="margin-top:10px">${rAsistDetalle(x,desde,hasta)}</div>`:''}
+    </div>`;
   }).join('');
 
-  const tabla=`<div style="overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2)">
-    <table class="as-tabla"><thead><tr>
-      <th class="as-l">Trabajador</th><th class="as-l">Periodo (${desde.slice(8)} → ${hasta.slice(8)})</th>
-      <th class="as-sep">Atrasos</th><th>No laborado</th>
-      <th class="as-sep">Pagables</th><th class="as-opt">Noct.</th><th>Supl.</th><th class="as-opt">Extraord.</th>
-      <th class="as-sep">Faltas</th><th class="as-l">Estado</th>
-    </tr></thead><tbody>${filas}</tbody></table></div>
-    <div style="display:flex;gap:13px;flex-wrap:wrap;font-size:11px;color:var(--text2);margin:9px 0 0;align-items:center">
-      ${ASIST_LEYENDA.map(([c,l])=>`<span><i class="as-mc as-${c}" style="width:11px;height:11px;display:inline-block;vertical-align:-1px;margin-right:4px"></i>${l}</span>`).join('')}
-      <span style="color:var(--text3)">· toca una fila para ver día por día</span></div>`;
+  const ley=`<details style="margin-top:2px"><summary style="font-size:11.5px;color:var(--text3);cursor:pointer">Qué significan los colores de los 15 días</summary>
+    <div style="display:flex;gap:13px;flex-wrap:wrap;font-size:11px;color:var(--text2);padding:7px 0 0">
+      ${ASIST_LEYENDA.map(([c,l])=>`<span><i class="as-mc as-${c}" style="width:11px;height:11px;display:inline-block;vertical-align:-1px;margin-right:4px"></i>${l}</span>`).join('')}</div></details>`;
 
-  const nota=`<details style="margin-top:12px"><summary style="font-size:11px;color:var(--text3);cursor:pointer">Cómo se calcula</summary>
+  const nota=`<details style="margin-top:6px"><summary style="font-size:11.5px;color:var(--text3);cursor:pointer">Cómo se calcula</summary>
     <div style="font-size:11px;color:var(--text3);line-height:1.55;padding-top:5px">
     Jornada pactada: la permanencia del horario menos el almuerzo, con tope de 8 h.
     Hasta 8 h diarias son ordinarias; el exceso es suplementario al 50 % (100 % entre 00:00 y 06:00), salvo que no pase de la tolerancia de ${cfgV.tolSup} min por día.
@@ -10979,12 +11180,11 @@ function rAsistPeriodo(){
     Pausas y permisos no se pagan. Un turno sin salida no se paga hasta registrarla.
     Los días «pagado el mismo día» no entran en el cálculo${cfgV.feriadoAparte===true?', ni los feriados de la lista':''}.
     Atrasos: sin tolerancia, en minutos completos, para todo el personal.
-    Tiempo no laborado: lo que faltó para la jornada de cada día trabajado, por llegar tarde o salir antes. Solo descuenta en sueldo fijo (hora = sueldo ÷ 240).
+    No laborado: lo que faltó para la jornada de cada día trabajado, por llegar tarde o salir antes. Solo descuenta en sueldo fijo (hora = sueldo ÷ 240).
     Faltas de día completo: se descuentan al rol, a razón de las jornadas configuradas (hoy ${cfgV.faltaJornadas}). Una falta imputada a vacaciones a pedido del trabajador deja de contar como falta.</div></details>`;
 
-  return cab+panel+stepper+semaforo+pendientes+ferBanner+rAsistAlmuerzos(almuerzos)+avisoComp+tabla+nota;
+  return cab+barra+avisoComp+tarjetas+ley+rAsistAlmuerzos(almuerzos)+nota;
 }
-
 // ── Detalle de una persona: una línea de tiempo por día ──────
 function rAsistDetalle(x,desde,hasta){
   const {p,R,emp,apr,pagado}=x;
@@ -11030,23 +11230,23 @@ function rAsistDetalle(x,desde,hasta){
     if(!pagado&&d.sinSalida) acc.push(asistBotonSalida(p.uid,d.sinSalida.ts));
     if(!pagado&&d.ferPend) acc.push(`<button class="btn btn-acc btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia="${esc(p.uid)}" data-dia="${d.dia}" data-min="${(R.feriadosPend.find(f=>f.dia===d.dia)||{}).min||0}">Marcar aparte</button>`);
     if(!pagado&&d.pagado) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia-quitar="${esc(d.pagado.id)}">Quitar la marca</button>`);
-    if(!pagado&&d.c&&!d.aparte) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia="${esc(p.uid)}" data-dia="${d.dia}" data-min="${d.c.total}">Pagadero aparte</button>`);
     if(!pagado&&d.falta&&emp) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-vacfalta="${esc(p.uid)}" data-dia="${d.dia}">🌴 Imputar a vacaciones</button>`);
-    if(!pagado&&(d.alm||d.almTrabajado)) acc.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-alm-ex="${esc(p.uid)}" data-dia="${d.dia}">${d.almTrabajado?'Restaurar almuerzo automático':'Contar los 30 min como trabajados'}</button>`);
+    const accOpt=[];
+    if(!pagado&&d.c&&!d.aparte) accOpt.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-pagdia="${esc(p.uid)}" data-dia="${d.dia}" data-min="${d.c.total}">Pagadero aparte</button>`);
+    if(!pagado&&(d.alm||d.almTrabajado)) accOpt.push(`<button class="btn btn-g btn-sm" style="font-size:10px;padding:2px 8px" data-ap-alm-ex="${esc(p.uid)}" data-dia="${d.dia}">${d.almTrabajado?'Restaurar almuerzo automático':'Contar los 30 min como trabajados'}</button>`);
     const notas=[];
     if(d.sinSalida) notas.push(esc(d.sinSalida.txt));
     if(d.imputada) notas.push('Imputada a vacaciones a pedido del trabajador: se le paga el día y consume 1 día de su saldo');
     if(d.falta) notas.push('Falta: sin marcas · día completo sin trabajar');
     if(d.pagado) notas.push('Pagadero aparte'+(diaApartePagado(d.pagado)?' · pago ya registrado en Nómina':' · pago pendiente en Nómina')+(d.pagado.nota?' · '+esc(d.pagado.nota):'')+' · marcó '+esc(d.pagado.resp||'')+' · fuera del cálculo');
     if(d.ferPend) notas.push('Feriado trabajado: márquelo como pagadero aparte para que sus horas no sumen a la quincena');
-    if(d.alm) notas.push(ASIST_ALMUERZO_AUTO_TXT);
     if(d.almTrabajado) notas.push('Almuerzo trabajado: los 30 min cuentan como trabajados');
     return `<div class="as-dia">
       <div class="as-dlab">${d.dia.slice(8)} ${MES3[+d.dia.slice(5,7)-1]}<small>${DOW3[+d.dow]}${d.esFer?' · feriado':''}</small></div>
       <div class="as-pista">${P}</div>
       <div class="as-dnum">${z.join(' · ')||'<span style="color:var(--text3)">descanso</span>'}</div>
     </div>${notas.length||acc.length?`<div class="as-nota">${notas.map(n=>'<span>• '+n+'</span>').join(' ')}${acc.length?'<span style="display:inline-flex;gap:5px;flex-wrap:wrap;margin-left:4px">'+acc.join('')+'</span>':''}</div>`:''}
-      ${d.marcas.length?`<details class="as-marcas"><summary>Marcas del ${d.dia.slice(8)} (${d.marcas.length})</summary>${d.marcas.map(m=>asistMarcaFila(m,true)).join('')}</details>`:''}`;
+      ${d.marcas.length||accOpt.length?`<details class="as-marcas"><summary>Marcas y ajustes del ${d.dia.slice(8)} (${d.marcas.length})</summary>${d.marcas.map(m=>asistMarcaFila(m,true)).join('')}${accOpt.length?`<div style="display:flex;gap:5px;flex-wrap:wrap;padding:5px 0 2px">${accOpt.join('')}</div>`:''}</details>`:''}`;
   }).join('');
 
   // Resumen de puntualidad y acción de aprobación
@@ -11080,7 +11280,7 @@ function rAsistDetalle(x,desde,hasta){
       <span style="font-size:10.5px;color:var(--text3)">fondo blanco = horario pactado · línea ⌇ = cuándo completa su jornada contando desde su entrada real ·
       <span class="as-sw as-ord"></span> ordinarias <span class="as-sw as-sup"></span> suplementarias
       <span class="as-sw as-ext"></span> extraordinarias <span class="as-sw as-tarde"></span> atraso / salida anticipada
-      <span class="as-sw as-alm"></span> almuerzo</span>
+      <span class="as-sw as-alm"></span> almuerzo automático de 30 min</span>
     </div>
     <div class="as-ejes"><div></div><div class="as-e">${ejes}</div><div></div></div>
     ${filas||'<div style="font-size:11.5px;color:var(--text3)">Sin marcas en el periodo.</div>'}
@@ -13718,7 +13918,7 @@ function iniAlertas(){
       const ids=new Set(SRI_F.map(f=>String(f.ventaId))), cola=sriCola();
       const desde=new Date(); desde.setDate(desde.getDate()-2); const dt=localISO(desde).slice(0,10);
       const sin=S.filter(s=>isVenta(s)&&(s.date||'')>=dt&&!ids.has(String(s.id))&&!cola.some(c=>c.ventaId===String(s.id)));
-      if(false&&sin.length) add('media',sin.length+' venta(s) cobrada(s) sin comprobante','Últimos 2 días · '+fmt(sin.reduce((a,s)=>a+(+s.total||0),0))+'. Toda venta debe tener factura o comprobante.','Facturar',()=>irA('facturas'),'facturas');
+      if(sin.length) add('media',sin.length+' venta(s) cobrada(s) sin comprobante','Últimos 2 días · '+fmt(sin.reduce((a,s)=>a+(+s.total||0),0))+'. Toda venta debe tener factura o comprobante.','Facturar',()=>irA('facturas'),'facturas');
     } else if(admin && view==='inicio' && !_iniSriPedido && !sriCargando){
       _iniSriPedido=true;
       setTimeout(()=>{ sriCargarFacturas().then(()=>{ if(view==='inicio') render(); else actualizarNavBadges(); }); },0);
@@ -13772,6 +13972,31 @@ function iniAlertas(){
       if(_cSin.length) add('media',_cSin.length+' cierre(s) con el lote sin conciliar',
         'Quedó sin registrar el total de: '+[...new Set(_cSin.flatMap(c=>c.conciliacionPendiente))].join(', ')+'. Sin ese dato no hay forma de detectar un cobro desviado.',
         'Ver',()=>irA('caja',()=>{cajaTab='cierre';}),'caja');
+    }
+  }catch(e){}
+  // ── 12-dic-2026: gastos en efectivo del dia ──────────────────────
+  // Un gasto en efectivo inventado baja el efectivo esperado por el mismo
+  // valor y el arqueo cuadra exacto con menos dinero en la caja. No hay forma
+  // interna de distinguirlo de uno legitimo: el unico control es que se vea el
+  // mismo dia, con su importe, su respaldo y la cuenta que lo registro.
+  try{
+    const _hoyG=today(), _mesG=_hoyG.slice(0,7);
+    const _esEf=x=>x&&x.esGasto&&!x.anulada&&(x.paymentMethod||'')==='Efectivo';
+    const _gH=S.filter(x=>_esEf(x)&&String(x.date||'').slice(0,10)===_hoyG);
+    const _tH=_r2(_gH.reduce((a,x)=>a+(+x.total||0),0));
+    const _sinR=_gH.filter(x=>!String(x.factura||'').trim());
+    if(_gH.length) add((_tH>=50||_sinR.length>=3)?'alta':'media',
+      _gH.length+' gasto(s) en efectivo hoy · '+fmt(_tH),
+      'Sale de la caja y baja el efectivo esperado del turno'+
+      (_sinR.length?'. '+_sinR.length+' sin respaldo':'')+'. Revise el detalle y la cuenta que lo registró: '+
+      _gH.slice(0,3).map(x=>x.desc+' '+fmt(+x.total||0)+' ('+(x.userAuth||x.user||'')+')').join(', ')+(_gH.length>3?'…':''),
+      'Ver',()=>irA('caja',()=>{cajaTab='gastos';}),'caja');
+    if(admin){
+      const _gM=S.filter(x=>_esEf(x)&&String(x.date||'').slice(0,7)===_mesG&&String(x.date||'').slice(0,10)!==_hoyG&&!String(x.factura||'').trim());
+      const _tM=_r2(_gM.reduce((a,x)=>a+(+x.total||0),0));
+      if(_tM>=40) add('media',_gM.length+' gasto(s) en efectivo sin respaldo este mes · '+fmt(_tM),
+        'Sin factura, nota de venta ni recibo no hay con qué contrastarlos. Compare por persona antes de que se vuelva costumbre.',
+        'Ver',()=>irA('caja',()=>{cajaTab='gastos';}),'caja');
     }
   }catch(e){}
   try{
@@ -15306,13 +15531,13 @@ function ivaPanelHTML(){
         ${tile('Declaración (form. 104)', r.diasParaVencer>=0?r.diasParaVencer+' días':'Vencida', vencTxt, r.diasParaVencer<=5?'#8b1a1a':'inherit')}
       </div>
       <div style="font-size:12px;font-weight:700;margin:4px 0">IVA cobrado por tarifa (facturas − notas de crédito)</div>
-      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <div class="tabla-sc" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead><tr style="background:var(--bg3)"><th style="text-align:left;padding:5px">Tarifa</th><th style="text-align:right;padding:5px">Base facturas</th><th style="text-align:right;padding:5px">− Base NC</th><th style="text-align:right;padding:5px">Base neta</th><th style="text-align:right;padding:5px">IVA neto</th></tr></thead>
         <tbody>${gs.length?gs.map(([cp,g])=>`<tr style="border-bottom:.5px solid #eee"><td style="padding:5px">${esc(g.etiqueta)}</td><td style="text-align:right;padding:5px">${ivaD(g.baseF)}</td><td style="text-align:right;padding:5px">${g.baseNC?'−'+ivaD(g.baseNC):'—'}</td><td style="text-align:right;padding:5px;font-weight:700">${ivaD(g.baseF-g.baseNC)}</td><td style="text-align:right;padding:5px;font-weight:700">${ivaD(g.ivaF-g.ivaNC)}</td></tr>`).join(''):'<tr><td colspan="5" style="padding:6px;color:var(--text3)">Sin comprobantes autorizados de producción en este mes.</td></tr>'}</tbody>
         <tfoot><tr><td style="padding:5px;font-weight:700">Total</td><td style="text-align:right;padding:5px">${ivaD(r.totF)}</td><td style="text-align:right;padding:5px">${r.totNC?'−'+ivaD(r.totNC):'—'}</td><td style="text-align:right;padding:5px;font-weight:700" colspan="2">Importe neto ${ivaD(r.totF-r.totNC)}</td></tr></tfoot>
       </table></div>
       <div style="font-size:12px;font-weight:700;margin:12px 0 4px">Ventas del POS vs. facturas, por día</div>
-      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <div class="tabla-sc" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead><tr style="background:var(--bg3)"><th style="text-align:left;padding:5px">Día</th><th style="text-align:right;padding:5px">Ventas POS</th><th style="text-align:right;padding:5px">Facturado</th><th style="text-align:right;padding:5px">Sin factura</th><th style="text-align:right;padding:5px">IVA est.</th><th></th></tr></thead>
         <tbody>${r.dias.map(d=>`<tr style="border-bottom:.5px solid #eee;${d.sin?'background:#fffaf0':''}"><td style="padding:5px">${esc(d.dia)}</td><td style="text-align:right;padding:5px">${ivaD(d.ventas)} <span style="color:var(--text3)">(${d.n})</span></td><td style="text-align:right;padding:5px">${ivaD(d.facturado)}</td><td style="text-align:right;padding:5px;${d.sin?'color:#a86b00;font-weight:700':''}">${d.sin?ivaD(d.sin)+' ('+d.nSin+')':'—'}</td><td style="text-align:right;padding:5px">${d.ivaEst?ivaD(d.ivaEst):'—'}</td><td style="padding:5px">${d.nSin?`<button class="btn btn-g btn-sm" data-iva-dia="${esc(d.dia)}">${ivaVerDia===d.dia?'Ocultar':'Ver'}</button>`:''}</td></tr>
           ${ivaVerDia===d.dia?`<tr><td colspan="6" style="padding:4px 8px 8px;font-size:11px;color:var(--text2)">${d.lista.map(x=>`<div>${esc(x.hora)} · ${esc(x.mesa)} · ${ivaD(x.total)} (IVA est. ${ivaD(x.iva)}) · ${esc(x.items.slice(0,90))}</div>`).join('')}</td></tr>`:''}`).join('') || '<tr><td colspan="6" style="padding:6px;color:var(--text3)">Sin ventas en el mes.</td></tr>'}</tbody>
@@ -15540,7 +15765,7 @@ function ivaComprasHTML(r, rc){
     <div style="font-size:11px;color:var(--text2);margin-bottom:6px;line-height:1.45">SRI en línea → Facturación electrónica → <b>Comprobantes electrónicos recibidos</b> → elige el mes y descarga el listado (.txt) o los <b>XML</b> (traen el IVA exacto). Puedes seleccionar varios archivos a la vez. Factor de proporcionalidad del mes: <b>${(rc.factor*100).toFixed(1)}%</b> (ventas con IVA ÷ ventas totales facturadas).</div>
     ${ivaImportando||ivaImportMsg?`<div style="font-size:12px;margin-bottom:6px;color:${/✘/.test(ivaImportMsg)?'#8b1a1a':'#1f6b45'}">${esc(ivaImportMsg)}</div>`:''}
     ${rc.sinIva?`<div style="font-size:12px;padding:6px 9px;border-radius:8px;background:#fff4dc;color:#7a5200;margin-bottom:6px">⚠ ${rc.sinIva} comprobante(s) vinieron del .txt sin el valor del IVA: carga su XML para incluirlos en el crédito.</div>`:''}
-    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+    <div class="tabla-sc" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
       <thead><tr style="background:var(--bg3)"><th style="text-align:left;padding:4px">Fecha</th><th style="text-align:left;padding:4px">Proveedor / comprobante</th><th style="text-align:right;padding:4px">Total</th><th style="text-align:right;padding:4px">IVA</th><th style="text-align:left;padding:4px">Uso</th><th style="text-align:right;padding:4px">Crédito</th><th></th></tr></thead>
       <tbody>${regs.map(fila).join('') || '<tr><td colspan="7" style="padding:6px;color:var(--text3)">Aún no hay compras cargadas para este mes.</td></tr>'}</tbody>
       ${regs.length?`<tfoot><tr><td colspan="3" style="padding:4px;font-weight:700">Total del mes</td><td style="text-align:right;padding:4px">${ivaD(rc.ivaBruto)}</td><td></td><td style="text-align:right;padding:4px;font-weight:700">${ivaD(rc.credito)}</td><td></td></tr></tfoot>`:''}
