@@ -310,6 +310,85 @@ export function alertasAhora(persona, marcasHoy, cfg = CFG_DEF, ahora = Date.now
 }
 
 // ── Mismo celular usado por varias personas (posible marcación por otro) ─
+// ── MARCAS CON UBICACIÓN DUDOSA (14-dic-2026) ────────────────
+// El servidor ya rechaza las marcas fuera del radio: una marca guardada
+// SIEMPRE dice estar dentro. Lo que no puede comprobar es que esa posición sea
+// una lectura real del GPS. Esto no bloquea nada —un falso positivo dejaría a
+// alguien sin poder marcar— sino que señala lo que hay que contrastar.
+//
+//  · coord_repetida: la misma coordenada al séptimo decimal, más de una vez.
+//    Un GPS real nunca repite: entre dos lecturas siempre hay deriva de varios
+//    metros, aunque el aparato esté quieto. Se ignoran las marcas del mismo
+//    minuto, que son el mismo toque repetido.
+//  · fuera_posible: dist + prec > radio. La posición informada cae dentro,
+//    pero con ese margen de error la persona pudo estar afuera.
+//  · disp_nuevo: la persona marcó desde un aparato distinto al que venía
+//    usando. Por sí solo no prueba nada (cambió de celular), pero acompaña.
+export function sospechasUbicacion(marcas, cfg = CFG_DEF) {
+  cfg = Object.assign({}, CFG_DEF, cfg || {});
+  const radio = +cfg.radio > 0 ? +cfg.radio : 80;
+  const ms = (marcas || []).filter(m => m && m.origen === 'ubicacion' && m.lat != null && m.lng != null)
+    .map(m => ({...m, _t: (m.ts && m.ts.seconds ? m.ts.seconds * 1000 : +m.ts) || 0}))
+    .sort((a, b) => a._t - b._t);
+  const out = [];
+  // 1) coordenadas repetidas, por persona
+  const porUid = new Map();
+  for (const m of ms) {
+    if (!porUid.has(m.uid)) porUid.set(m.uid, new Map());
+    const c = (+m.lat).toFixed(7) + ',' + (+m.lng).toFixed(7);
+    const mapa = porUid.get(m.uid);
+    if (!mapa.has(c)) mapa.set(c, []);
+    mapa.get(c).push(m);
+  }
+  for (const [uid, mapa] of porUid) {
+    for (const [c, lista] of mapa) {
+      // un mismo toque repetido en el mismo minuto no cuenta
+      const distintas = [];
+      for (const m of lista) if (!distintas.some(x => Math.abs(x._t - m._t) < 60000)) distintas.push(m);
+      if (distintas.length < 2) continue;
+      const dias = [...new Set(distintas.map(m => diaDe(m._t)))];
+      out.push({
+        tipo: 'coord_repetida', sev: dias.length > 1 ? 'alta' : 'media',
+        uid, nombre: distintas[0].nombre || '', coord: c,
+        veces: distintas.length, dias, marcas: distintas,
+        txt: (distintas[0].nombre || 'Alguien') + ': la misma coordenada exacta en ' + distintas.length + ' marcas'
+          + (dias.length > 1 ? ' de ' + dias.length + ' días distintos' : ' del mismo día'),
+        desc: 'Coordenada ' + c + (distintas[0].prec != null ? ' con precisión de ' + Math.round(distintas[0].prec) + ' m' : '')
+          + ' en ' + dias.join(', ') + '. Un GPS real no repite la misma lectura: conviene contrastar con las cámaras de esos momentos.'
+      });
+    }
+  }
+  // 2) la posición pudo caer fuera del radio
+  for (const m of ms) {
+    const d = +m.dist || 0, p = +m.prec || 0;
+    if (d + p <= radio) continue;
+    out.push({
+      tipo: 'fuera_posible', sev: 'media', uid: m.uid, nombre: m.nombre || '',
+      marcas: [m], dias: [diaDe(m._t)],
+      txt: (m.nombre || 'Alguien') + ': marca con margen de error que sale del local',
+      desc: diaDe(m._t) + ' ' + horaDe(m._t) + ' · a ' + Math.round(d) + ' m del punto, con ' + Math.round(p)
+        + ' m de margen: la persona pudo estar hasta a ' + Math.round(d + p) + ' m, y el radio es de ' + radio + ' m.'
+    });
+  }
+  // 3) aparato distinto al que venía usando
+  const vistos = new Map();
+  for (const m of ms) {
+    if (!m.disp) continue;
+    if (!vistos.has(m.uid)) { vistos.set(m.uid, new Set([m.disp])); continue; }
+    const s = vistos.get(m.uid);
+    if (s.has(m.disp)) continue;
+    s.add(m.disp);
+    out.push({
+      tipo: 'disp_nuevo', sev: 'baja', uid: m.uid, nombre: m.nombre || '',
+      marcas: [m], dias: [diaDe(m._t)],
+      txt: (m.nombre || 'Alguien') + ' marcó desde un celular distinto',
+      desc: 'Desde el ' + diaDe(m._t) + ' ' + horaDe(m._t) + ' usa otro aparato. Puede ser un cambio de celular; se anota por si acompaña a otra señal.'
+    });
+  }
+  const orden = {alta: 0, media: 1, baja: 2};
+  return out.sort((a, b) => orden[a.sev] - orden[b.sev] || String(a.nombre).localeCompare(String(b.nombre)));
+}
+
 export function dispositivosCompartidos(marcas) {
   const por = {};
   for (const m of marcas) if (m.disp && ['qr', 'wifi', 'ubicacion'].includes(m.origen)) (por[m.disp] = por[m.disp] || new Set()).add(m.uid);
