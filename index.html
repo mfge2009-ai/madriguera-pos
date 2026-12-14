@@ -3424,7 +3424,8 @@ function nomRolHTML(p){
   (p.diasPag||[]).forEach(x=>ing.push(['Día '+String(x.dia).slice(8)+'-'+String(x.dia).slice(5,7)+' pagado aparte'+(x.nota?' ('+x.nota+')':''), x.monto||0]));
   if(p.decimo) ing.push(['Décimo tercero (parte proporcional)', p.decimo]);
   const exA=(p.extraAuto!=null)?p.extraAuto:0, bnM=(p.bonoManual!=null)?p.bonoManual:0;
-  if(exA>0.005) ing.push(['Horas suplementarias y extraordinarias', exA]);
+  if(exA>0.005) ing.push(['Horas suplementarias y extraordinarias'
+    +((+p.valorHoraExtra||0)>0.005&&(+p.minExcedente||0)>0?' (hora suplementaria a '+fmt(p.valorHoraExtra)+')':''), exA]);
   if(bnM>0.005) ing.push(['Bono adicional', bnM]);
   if(p.extraAuto==null && (+p.bono||0)>0.005) ing.push(['Bono / extra', p.bono]);
   const dNL=(p.descNoLab!=null)?p.descNoLab:0, dFA=(p.descFaltas!=null)?p.descFaltas:0, otM=(p.otrosManual!=null)?p.otrosManual:0;
@@ -10121,6 +10122,7 @@ function ctrlHoras(e,q){
   const h=horasAprob(e,q);
   const vacio={aprobado:false,montoHoras:0,extra:0,descuento:0,descuentoFaltas:0,descuentoTotal:0,
     faltaFactor:1,nFaltas:0,minAtraso:0,minNoLab:0,minNoLabBruto:0,minExcedente:0,recup:null,faltas:[],anticipadas:0,minTolerados:0,
+    valorHoraExtra:0,horaExtraFijada:false,minLegalHora:0,bajoMinimo:false,
     min:null,tarifa:0,sinTarifa:false,fecha:'',resp:''};
   if(!h) return vacio;
   const porHora=esPorHoras(e);
@@ -10128,6 +10130,14 @@ function ctrlHoras(e,q){
   // tarifa vigente. Al pagar, NOM.pagos congela el monto efectivo.
   const tarifa=porHora?r2(+e.tarifaHora||0):r2((+e.sueldo||0)/240);
   const th=tarifa/60;
+  // 14-dic-2026: Mafer puede fijar en Configuración un valor en dólares para
+  // la hora suplementaria, igual para todos. Vacío o 0 = se calcula como antes
+  // (tarifa × 1.5). Solo toca las suplementarias: las de madrugada al 100 % y
+  // las de feriado o descanso conservan su cálculo, que tiene un piso mayor.
+  const vHoraExtra=r2(+((ASIST.cfg&&ASIST.cfg.horaExtraFija)||0));
+  const thSup=vHoraExtra>0?vHoraExtra/60:th*1.5;
+  const minLegalHora=r2(tarifa*1.5);
+  const bajoMinimo=vHoraExtra>0&&tarifa>0&&vHoraExtra<minLegalHora-0.005;
   const m=h.min||null;
   const JORN=(AC&&AC.JORNADA_MIN)||480;
   const factor=(ASIST.cfg&&ASIST.cfg.faltaJornadas!=null)?+ASIST.cfg.faltaJornadas:1;
@@ -10136,9 +10146,9 @@ function ctrlHoras(e,q){
   // tener el desglose de minutos: ahí se respeta lo que se aprobó entonces.
   const legacy=!m&&h.monto!=null;
   const montoHrs=porHora?(legacy?r2(+h.monto||0)
-    :r2(th*((m.ord||0)+(m.noc||0)*0.25+(m.sup50||0)*1.5+(m.sup100||0)*2+(m.ext||0)*2))):0;
+    :r2(th*((m.ord||0)+(m.noc||0)*0.25+(m.sup100||0)*2+(m.ext||0)*2)+thSup*(m.sup50||0))):0;
   const extra=porHora?0:(legacy?r2(+h.extraFijo||0)
-    :r2(th*(((m&&m.sup50)||0)*1.5+((m&&m.sup100)||0)*2+((m&&m.ext)||0)*2)));
+    :r2(thSup*((m&&m.sup50)||0)+th*(((m&&m.sup100)||0)*2+((m&&m.ext)||0)*2)));
   const descNoLab=porHora?0:(legacy?r2(+h.descuento||0):r2(th*(+h.minNoLab||0)));
   const descFaltas=porHora?0:(legacy?r2(+h.valorFaltas||0):r2(th*JORN*nF*factor));
   return {aprobado:true, montoHoras:montoHrs, extra, descuento:descNoLab,
@@ -10150,6 +10160,8 @@ function ctrlHoras(e,q){
     minExcedente:+h.minExcedente||0, recup:h.recup||null,
     anticipadas:+h.anticipadas||0, minTolerados:+h.minTolerados||0,
     min:m, tarifa, sinTarifa:!(tarifa>0), legacy,
+    valorHoraExtra:vHoraExtra>0?vHoraExtra:minLegalHora, horaExtraFijada:vHoraExtra>0,
+    minLegalHora, bajoMinimo,
     fecha:h.fecha||'', resp:h.resp||''};
 }
 // Bloque de puntualidad del rol: aparece SIEMPRE que haya control aprobado,
@@ -10819,6 +10831,7 @@ function attachNomina(){
       extraAuto:_ctrlP.extra, descNoLab:_ctrlP.descuento, descFaltas:_ctrlP.descuentoFaltas,
       nFaltas:_ctrlP.nFaltas, minNoLab:_ctrlP.minNoLab, minAtraso:_ctrlP.minAtraso,
       minNoLabBruto:_ctrlP.minNoLabBruto, minExcedente:_ctrlP.minExcedente, recup:_ctrlP.recup||null,
+      valorHoraExtra:_ctrlP.valorHoraExtra, horaExtraFijada:_ctrlP.horaExtraFijada,
       bonoManual:bonoMan, otrosManual:otrosMan,
       diasPag:diasPagPeriodo(emp,nomQ).map(x=>({id:x.id,dia:x.dia,monto:x.monto,nota:x.nota||''})),montoDiasPag:montoDiasPag(emp,nomQ),
       fecha:localISO(),metodo,nota,resp:turnoUser,respAuth:authUser(),gastoId,
@@ -10892,7 +10905,17 @@ const asistPerData={clave:'',marcas:null,cargando:false,err:'',solicitud:0};
 let asistDetalle=null;             // uid con detalle por día abierto
 let _asistUnsubHoy=null,_asistTimer=null;
 
-const asistMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():(typeof v==='number'?v:Date.now());
+// 14-dic-2026: antes, un sello con forma {seconds,nanoseconds} —el que queda
+// al pasar por JSON o al restaurar de caché— caía en Date.now(), o sea «ahora
+// mismo». Eso hacía que un dato viejo pareciera recién actualizado y tapaba
+// justo las alertas que avisan que algo dejó de renovarse.
+const asistMs=v=>{
+  if(v&&typeof v.toMillis==='function') return v.toMillis();
+  if(typeof v==='number') return v;
+  if(v instanceof Date) return v.getTime();
+  if(v&&typeof v.seconds==='number') return v.seconds*1000+Math.round((v.nanoseconds||0)/1e6);
+  return Date.now();
+};
 const asistNorm=d=>{const x=d.data();return Object.assign({},x,{id:d.id,ts:asistMs(x.ts)});};
 const asistActivos=()=>Object.entries(ASIST.per).filter(([,p])=>p.activo===true).map(([uid,p])=>Object.assign({uid},p)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
 // No se repinta solo mientras hay un formulario en pantalla (se perdería lo escrito).
@@ -10909,7 +10932,7 @@ async function asistIniciar(){
   ASIST.subs=true;
   // 14-dic: esta fecha DEBE subir cada vez que cambia asist-core.js. Si no,
   // el navegador sirve el núcleo viejo desde su caché junto al index nuevo.
-  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-14'); }
+  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-14b'); }
   catch(e){ ASIST.err='No se pudo cargar asistencia/asist-core.js (¿se subió la carpeta asistencia?)'; console.error(e); return; }
   onSnapshot(collection(db,'lm_asist_personal'),s=>{ASIST.per={};s.docs.forEach(d=>ASIST.per[d.id]=d.data());asistRepintar();},e=>{ASIST.err=msgError(e,'leer el personal de asistencia');asistRepintar();});
   onSnapshot(doc(db,'lm_asist_cfg','local'),s=>{ASIST.cfg=s.exists()?s.data():null;asistRepintar();asistRenovarWifi();},()=>{});
@@ -10934,11 +10957,32 @@ function asistAlertas(){
   for(const p of asistActivos()){
     AC.alertasAhora(p,ASIST.hoy.filter(m=>m.uid===p.uid),cfg).forEach(a=>out.push(a));
   }
+  // 14-dic-2026: el aviso decía «lleva más de una hora» aunque llevara un mes,
+  // y con eso pasó inadvertido 32 días. Ahora la gravedad y el texto suben con
+  // el tiempo: pasadas 72 h la conexión registrada venció y el control por
+  // Wi-Fi quedó APAGADO, así que todo depende del GPS, que sí se puede falsear.
   const ultimaRed=ASIST.wifi?.act;
-  if(cfg.wifiUrl&&ultimaRed&&Date.now()-asistMs(ultimaRed)>60*60*1000){
-    out.push({sev:'media',tipo:'wifi_desactualizado',txt:'El Wi-Fi de asistencia lleva más de una hora sin renovarse',
-      desc:'Revise la renovación en el equipo fijo de La Madriguera. Si la conexión cambia, el personal puede dejar de marcar por Wi-Fi.'});
+  if(cfg.wifiUrl&&!ultimaRed){
+    out.push({sev:'alta',tipo:'wifi_apagado',txt:'El control por Wi-Fi nunca se ha activado',
+      desc:'Nadie ha registrado la conexión del local, así que todas las marcas dependen solo del GPS. Abra asistencia/reloj.html en el equipo del local, conectado a su Wi-Fi y con la cuenta reloj@madriguera.ec.'});
+  } else if(cfg.wifiUrl&&ultimaRed){
+    const hrs=(Date.now()-asistMs(ultimaRed))/3600000;
+    if(hrs>72){
+      const dias=Math.floor(hrs/24);
+      out.push({sev:'alta',tipo:'wifi_apagado',
+        txt:'El control por Wi-Fi está APAGADO desde hace '+(dias>=1?dias+' día'+(dias===1?'':'s'):Math.round(hrs)+' h'),
+        desc:'La conexión del local se registró por última vez el '+new Date(asistMs(ultimaRed)).toLocaleString('es-EC')
+          +' y solo vale 72 h. Mientras esté así, la única barrera es el GPS, que sí se puede falsear. Abra asistencia/reloj.html en el equipo del local, conectado a su Wi-Fi y con la cuenta reloj@madriguera.ec.'});
+    } else if(hrs>3){
+      out.push({sev:'media',tipo:'wifi_desactualizado',txt:'El Wi-Fi de asistencia lleva '+Math.round(hrs)+' h sin renovarse',
+        desc:'Si pasa de 72 h la conexión vence y el personal deja de poder marcar por Wi-Fi. Revise el equipo del local.'});
+    }
   }
+  // Marcas de hoy cuya ubicación no parece una lectura real del GPS.
+  try{
+    for(const s of AC.sospechasUbicacion(ASIST.hoy||[],cfg))
+      out.push({sev:s.sev==='baja'?'baja':'alta',tipo:'ubicacion_dudosa',txt:s.txt,desc:s.desc});
+  }catch(e){}
   if(ASIST.sol.length) out.push({sev:'baja',tipo:'solicitud',txt:ASIST.sol.length+' solicitud(es) para habilitar asistencia',desc:ASIST.sol.map(s=>s.nombre).join(', ')});
   if(asistActivos().length&&!(ASIST.cfg&&typeof ASIST.cfg.lat==='number')) out.push({sev:'media',tipo:'sin_ubicacion',txt:'Falta fijar la ubicación del local para la asistencia',desc:'Sin ubicación nadie puede marcar. Hágalo desde el local: Asistencia → Configuración.'});
   return out;
@@ -11167,6 +11211,101 @@ function asistAlmuerzosPendientes(marcas,mes,q){
     turnos.push({entrada,salida,dia:AC.diaDe(entrada.ts),nombre:emp.nombre});
   }
   return turnos.sort((a,b)=>b.dia.localeCompare(a.dia)||a.nombre.localeCompare(b.nombre));
+}
+// ── VERIFICACIÓN DE DESCANSOS (14-dic-2026) ──────────────────
+// Decisión de Mafer: los 30 min son FIJOS. No se registran duraciones reales,
+// porque no marcan el descanso —se olvidan— y lo toman igual. Lo que hace
+// falta es VER dónde se está aplicando ese supuesto, para contrastarlo con
+// las cámaras.
+//
+// La cifra que importa por día es el MARGEN: cuánto pudo durar el descanso sin
+// que faltara jornada. Es 30 + excedente − no laborado. Si el margen es 30, un
+// descanso de 40 min ya dejó 10 min de jornada sin cumplir que nadie midió. Si
+// el margen es 90 porque entró una hora antes, ni un descanso largo le quita
+// sus 8 h. Por eso los días a revisar en cámara son los de MENOR margen.
+const ASIST_MARGEN_REVISAR=45;
+function asistDescansos(RS,cfg){
+  const filas=[];
+  for(const x of RS){
+    if(!x.emp) continue;
+    for(const d of x.rej){
+      const marcado=(d.tramos||[]).length>1;
+      if(!d.alm&&!marcado&&!d.almTrabajado) continue;
+      const total=d.c?d.c.total:0;
+      const ent=(d.marcas||[]).find(m=>m.tipo==='entrada');
+      const sal=(d.marcas||[]).slice().reverse().find(m=>m.tipo==='salida');
+      filas.push({nombre:x.emp.nombre, uid:x.p.uid, dia:d.dia,
+        estado:d.almTrabajado?'trabajado':d.alm?'fijo':'marcado',
+        presencia:d.alm?r2(total+30):total,
+        pactada:d.hor?AC.jornadaPactada(d.dia,x.p.horario||{},cfg):0,
+        margen:d.alm?r2(30+(d.excedente||0)-(d.noLab||0)):null,
+        horas:(ent?AC.horaDe(ent.ts):'—')+'–'+(sal?AC.horaDe(sal.ts):'—')});
+    }
+  }
+  return filas;
+}
+function rAsistUbicacion(marcas,cfg){
+  let s=[];
+  try{ s=AC.sospechasUbicacion(marcas||[],cfg); }catch(e){ return ''; }
+  if(!s.length) return `<div class="card" style="margin-top:12px">
+    <div style="font-weight:700;font-size:13px;margin-bottom:3px">Ubicación de las marcas</div>
+    <div style="font-size:11.5px;color:var(--grn);line-height:1.5">Ninguna marca del periodo repite coordenada ni queda con margen de error fuera del local. El GPS se comporta como debe.</div></div>`;
+  const col={alta:'var(--red)',media:'var(--amb)',baja:'var(--text3)'};
+  const altas=s.filter(x=>x.sev==='alta').length;
+  return `<div class="card" style="margin-top:12px;border-left:3px solid ${altas?'var(--red)':'var(--amb)'}">
+    <div style="font-weight:700;font-size:13px;margin-bottom:3px">Ubicación de las marcas · ${s.length} a contrastar</div>
+    <div style="font-size:11.5px;color:var(--text2);line-height:1.55;margin-bottom:10px">
+      El servidor ya rechaza las marcas fuera del radio, así que toda marca guardada <b>dice</b> estar dentro.
+      Lo que no puede comprobar es que esa posición sea una lectura real del GPS. Esto no bloquea a nadie: señala lo que conviene ver en cámara.</div>
+    ${s.map(x=>`<div style="padding:7px 0;border-top:1px solid var(--border)">
+      <div style="font-size:12px;font-weight:600;color:${col[x.sev]}">${esc(x.txt)}</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.5;margin-top:2px">${esc(x.desc)}</div>
+      ${x.marcas&&x.marcas.length>1?`<div style="font-size:10.5px;color:var(--text3);margin-top:3px">${x.marcas.map(m=>AC.diaDe(m._t||m.ts)+' '+AC.horaDe(m._t||m.ts)+' '+m.tipo).join(' · ')}</div>`:''}
+    </div>`).join('')}
+    <div style="font-size:10.5px;color:var(--text3);margin-top:9px;line-height:1.5">
+      Una coordenada que se repite al séptimo decimal no la produce un GPS que mide: entre dos lecturas reales siempre hay deriva de metros, aunque el aparato esté quieto.
+      Por sí sola no prueba que la persona no estuviera aquí —un teléfono puede entregar una posición guardada—, pero es lo que hay que verificar.</div>
+  </div>`;
+}
+function rAsistDescansos(filas){
+  if(!filas.length) return '';
+  const fijos=filas.filter(f=>f.estado==='fijo');
+  if(!fijos.length) return '';
+  const revisar=fijos.filter(f=>f.margen!=null&&f.margen<=ASIST_MARGEN_REVISAR)
+    .sort((a,b)=>a.margen-b.margen||a.dia.localeCompare(b.dia));
+  const porPersona=new Map();
+  for(const f of filas){
+    if(!porPersona.has(f.nombre)) porPersona.set(f.nombre,{fijo:0,marcado:0,trabajado:0,peor:null});
+    const v=porPersona.get(f.nombre); v[f.estado]++;
+    if(f.estado==='fijo'&&f.margen!=null&&(v.peor==null||f.margen<v.peor)) v.peor=f.margen;
+  }
+  const fila=f=>`<tr><td>${esc(f.nombre)}</td><td>${f.dia.slice(8)}-${f.dia.slice(5,7)}</td><td>${f.horas}</td>
+    <td style="text-align:right">${AC.fmtMin(f.presencia)}</td><td style="text-align:right">${AC.fmtMin(f.pactada)}</td>
+    <td style="text-align:right;font-weight:700;color:${f.margen<=30?'var(--red)':f.margen<=ASIST_MARGEN_REVISAR?'var(--amb)':'var(--text2)'}">${f.margen} min</td></tr>`;
+  return `<div class="card" style="margin-top:12px">
+    <div style="font-weight:700;font-size:13px;margin-bottom:3px">Descansos · verificación</div>
+    <div style="font-size:11.5px;color:var(--text2);line-height:1.55;margin-bottom:10px">
+      En <b>${fijos.length}</b> de ${filas.length} turno${filas.length===1?'':'s'} no se marcó el descanso y el cálculo aplicó los <b>30 min fijos</b>
+      (${AC.fmtMin(fijos.length*30)} en total). El <b>margen</b> es cuánto pudo durar ese descanso sin que faltara jornada:
+      si el descanso real pasó del margen, hay jornada incumplida que el sistema no está midiendo.</div>
+    <table class="tb" style="font-size:11.5px"><thead><tr><th>Persona</th><th style="text-align:right">30 min fijos</th>
+      <th style="text-align:right">Marcado</th><th style="text-align:right">Contado como trabajado</th><th style="text-align:right">Margen más ajustado</th></tr></thead><tbody>
+      ${[...porPersona.entries()].sort((a,b)=>(a[1].peor??999)-(b[1].peor??999)).map(([n,v])=>`<tr>
+        <td>${esc(n)}</td><td style="text-align:right">${v.fijo}</td><td style="text-align:right">${v.marcado}</td>
+        <td style="text-align:right">${v.trabajado}</td>
+        <td style="text-align:right;font-weight:700;color:${v.peor==null?'var(--text3)':v.peor<=30?'var(--red)':v.peor<=ASIST_MARGEN_REVISAR?'var(--amb)':'var(--text2)'}">${v.peor==null?'—':v.peor+' min'}</td></tr>`).join('')}
+    </tbody></table>
+    ${revisar.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--amb);font-weight:600">
+      ${revisar.length} turno${revisar.length===1?'':'s'} con margen de ${ASIST_MARGEN_REVISAR} min o menos · revisar en cámara</summary>
+      <div class="tabla-sc" style="margin-top:8px"><table class="tb" style="font-size:11.5px"><thead><tr>
+        <th>Persona</th><th>Día</th><th>Marcas</th><th style="text-align:right">Permanencia</th><th style="text-align:right">Jornada</th><th style="text-align:right">Margen</th>
+      </tr></thead><tbody>${revisar.map(fila).join('')}</tbody></table></div></details>`
+    :`<div style="font-size:11.5px;color:var(--grn);margin-top:8px">Ningún turno tiene el margen ajustado: aunque el descanso se haya pasado de 30 min, la jornada quedó cubierta.</div>`}
+    <details style="margin-top:6px"><summary style="cursor:pointer;font-size:11.5px;color:var(--text3)">Ver los ${fijos.length} turnos con 30 min fijos</summary>
+      <div class="tabla-sc" style="margin-top:8px"><table class="tb" style="font-size:11.5px"><thead><tr>
+        <th>Persona</th><th>Día</th><th>Marcas</th><th style="text-align:right">Permanencia</th><th style="text-align:right">Jornada</th><th style="text-align:right">Margen</th>
+      </tr></thead><tbody>${fijos.slice().sort((a,b)=>a.dia.localeCompare(b.dia)||a.nombre.localeCompare(b.nombre)).map(fila).join('')}</tbody></table></div></details>
+  </div>`;
 }
 function rAsistAlmuerzos(turnos){
   if(!turnos.length) return '';
@@ -11461,7 +11600,9 @@ function rAsistPeriodo(){
       :'Recuperación: el tiempo trabajado de más <b>después</b> de un atraso cubre lo no laborado de la misma quincena. Se usa primero el excedente que no llega a suplementario (no cuesta recargo) y solo después el suplementario; lo recuperado con suplementarias no se descuenta pero tampoco se paga con recargo. No se usa el excedente anterior al atraso ni el de feriados y días de descanso.'}
     Faltas de día completo: se descuentan al rol, a razón de las jornadas configuradas (hoy ${cfgV.faltaJornadas}). Una falta imputada a vacaciones a pedido del trabajador deja de contar como falta.</div></details>`;
 
-  return cab+avisoFallos+barra+avisoComp+tarjetas+ley+rAsistAlmuerzos(almuerzos)+nota;
+  return cab+avisoFallos+barra+avisoComp+tarjetas+ley
+    +rAsistUbicacion(asistPerData.marcas,cfgV)
+    +rAsistDescansos(asistDescansos(RS,cfgV))+rAsistAlmuerzos(almuerzos)+nota;
 }
 // ── Detalle de una persona: una línea de tiempo por día ──────
 function rAsistDetalle(x,desde,hasta){
@@ -11628,6 +11769,23 @@ function rAsistConfig(){
       <div class="fg"><label>Aviso si no regresa del permiso tras (min)</label><input id="ag-tolr" type="number" min="0" max="120" value="${c.tolRetorno}"></div>
       <div class="fg"><label>Aviso de pausa larga (min)</label><input id="ag-pmax" type="number" min="10" max="240" value="${c.pausaMax}"></div>
       <div class="fg"><label>Tolerancia de horas suplementarias (min por día)</label><input id="ag-tolsup" type="number" min="0" max="60" value="${c.tolSup}"><div style="font-size:10px;color:var(--text3);margin-top:2px">Si el día pasa de 8 h por hasta estos minutos, no es suplementario y no se paga. 0 = sin tolerancia.</div></div>
+      <div class="fg"><label>Valor de la hora suplementaria ($)</label>
+        <input id="ag-horaextra" type="text" inputmode="decimal" class="monto" value="${c.horaExtraFija?(+c.horaExtraFija).toFixed(2):''}" placeholder="vacío = calculado">
+        <div style="font-size:10px;color:var(--text3);margin-top:2px">${(()=>{
+          const act=(NOM.empleados||[]).filter(e=>e.activo!==false);
+          const minimos=act.map(e=>{const t=esPorHoras(e)?r2(+e.tarifaHora||0):r2((+e.sueldo||0)/240);
+            return {nombre:e.nombre,min:r2(t*1.5),t};}).filter(x=>x.t>0);
+          const v=+c.horaExtraFija||0;
+          const bajos=v>0?minimos.filter(x=>v<x.min-0.005):[];
+          const techo=minimos.length?Math.max(...minimos.map(x=>x.min)):0;
+          return (v>0
+            ?'Cada hora suplementaria se paga a <b>'+fmt(v)+'</b>, igual para todos.'
+            :'Vacío: cada hora suplementaria se paga con el sueldo de cada quien (sueldo ÷ 240 × 1.5).')
+          +' Solo afecta a las suplementarias; las de madrugada (100 %) y las de feriado o día de descanso conservan su cálculo, que tiene un piso mayor.'
+          +(minimos.length?'<br>Mínimo del art. 55 hoy: '+minimos.map(x=>esc(x.nombre)+' '+fmt(x.min)).join(' · ')
+            +(techo>0?'<br>Para no quedar bajo el mínimo de nadie, el valor no debería bajar de <b>'+fmt(techo)+'</b>.':''):'')
+          +(bajos.length?'<br><b style="color:var(--red)">Queda bajo el mínimo legal de '+bajos.map(x=>esc(x.nombre)).join(', ')+'. El art. 55 fija el 50 % de recargo como piso y el art. 4 hace nula la renuncia del trabajador.</b>':'');
+        })()}</div></div>
       <div class="fg"><label>Recuperación de tiempo no laborado</label><select id="ag-compensar">${[['quincena','Sí, dentro de la misma quincena'],['off','No: descontar y pagar el extra aparte']].map(([v,t])=>`<option value="${v}"${(c.compensarAlcance==null?'quincena':c.compensarAlcance)===v?' selected':''}>${t}</option>`).join('')}</select><div style="font-size:10px;color:var(--text3);margin-top:2px">Activada, el tiempo que el trabajador repone <b>después</b> de un atraso cubre lo no laborado de esa quincena: no se descuenta y, en lo que sea suplementario, tampoco se paga con recargo (si no, se cobraría y se pagaría el mismo minuto). Solo se usa excedente posterior al atraso, nunca el de feriados ni días de descanso, y siempre antes el excedente sin recargo. Solo aplica a sueldo fijo. La cláusula sale impresa en el rol para que el trabajador la firme: conviene además dejarla en el contrato.</div></div>
       <div class="fg"><label>Falta injustificada: jornadas a descontar</label><input id="ag-faltaj" type="number" min="0" max="2" step="0.5" value="${c.faltaJornadas}"><div style="font-size:10px;color:var(--text3);margin-top:2px">1 = solo el día no trabajado. 2 = el día más el descanso proporcional de la semana integral, que es lo que permite el art. 54 del Código del Trabajo. Confírmelo con su contador. Solo aplica a sueldo fijo: en el personal por horas la falta ya no se paga.</div></div>
       <div class="fg"><label>Monto habitual de un día pagado aparte ($)</label><input id="ag-montodia" type="number" min="0" step="0.01" value="${c.montoDiaPagado??30}"><div style="font-size:10px;color:var(--text3);margin-top:2px">Valor sugerido al marcar un día «Pagado el mismo día» (p. ej. feriado).</div></div>
@@ -12009,6 +12167,7 @@ function attachAsist(){
       nocturno:q('#ag-noc').checked,descansoExtra:q('#ag-desc').checked,feriados:[...new Set(fer)].sort(),wifiUrl,
       feriadoAparte:!!q('#ag-feraparte')?.checked,
       tolSup:Math.min(60,Math.max(0,Math.round(+q('#ag-tolsup').value||0))),
+      horaExtraFija:Math.max(0,Math.round((parseFloat(q('#ag-horaextra')?.value)||0)*100)/100),
       compensarAlcance:(q('#ag-compensar')?.value==='off')?'off':'quincena',
       faltaJornadas:Math.min(2,Math.max(0,Math.round((+q('#ag-faltaj')?.value||1)*2)/2)),montoDiaPagado:Math.max(0,Math.round((+q('#ag-montodia').value||0)*100)/100),
       por:auth.currentUser.uid,actualizado:serverTimestamp()},AC.cajaGeocerca(lat,radio));
