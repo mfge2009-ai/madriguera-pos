@@ -10866,6 +10866,15 @@ function attachNomina(){
 //  Horas aprobadas: NOM.horas (documento madu/nomina, solo admin).
 // ══════════════════════════════════════════════════════════════
 let AC=null;                       // asistencia/asist-core.js
+// Si un equipo quedó con un asist-core.js anterior en caché, las funciones
+// nuevas no existen. Antes que reventar la vista entera, se calcula con lo
+// que sí haya: el excedente es la cara opuesta del tiempo no laborado.
+function asistExcedente(c,horario,cfg){
+  if(!c||c.extra||!AC) return 0;
+  if(AC.excedenteJornada) return AC.excedenteJornada(c,horario,cfg);
+  if(AC.jornadaPactada) return Math.max(0,c.total-AC.jornadaPactada(c.dia,horario,cfg));
+  return 0;
+}
 const ASIST={per:{},cfg:null,sol:[],hoy:[],dia:'',subs:false,err:'',wifi:null};
 let asistWifiMsg='';
 const ASIST_WIFI_EQUIPO='asistencia_wifi_equipo_fijo';
@@ -10898,7 +10907,9 @@ function asistRepintar(){
 async function asistIniciar(){
   if(MI_ROL!=='admin'||ASIST.subs) return;
   ASIST.subs=true;
-  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-01'); }
+  // 14-dic: esta fecha DEBE subir cada vez que cambia asist-core.js. Si no,
+  // el navegador sirve el núcleo viejo desde su caché junto al index nuevo.
+  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-14'); }
   catch(e){ ASIST.err='No se pudo cargar asistencia/asist-core.js (¿se subió la carpeta asistencia?)'; console.error(e); return; }
   onSnapshot(collection(db,'lm_asist_personal'),s=>{ASIST.per={};s.docs.forEach(d=>ASIST.per[d.id]=d.data());asistRepintar();},e=>{ASIST.err=msgError(e,'leer el personal de asistencia');asistRepintar();});
   onSnapshot(doc(db,'lm_asist_cfg','local'),s=>{ASIST.cfg=s.exists()?s.data():null;asistRepintar();asistRenovarWifi();},()=>{});
@@ -11042,20 +11053,20 @@ function asistResumen(p,marcas,desde,hasta){
   const porHoraR=emp?esPorHoras(emp):false;
   const alcanceR=cfg.compensarAlcance==null?'quincena':cfg.compensarAlcance;
   const recupNulo={total:0,llano:0,sup50:0,sup100:0,conRecargo:0,pares:[],porDia:{},pendiente:[],sobrante:[]};
-  const recup=(alcanceR!=='off'&&!porHoraR&&AC.recuperacion)
-    ? AC.recuperacion(dias,p.horario||{},cfg,setPag) : recupNulo;
+  const recupActiva=alcanceR!=='off'&&!porHoraR&&!!AC.recuperacion;
+  const recup=recupActiva ? AC.recuperacion(dias,p.horario||{},cfg,setPag) : recupNulo;
   // Lo recuperado con excedente que llevaba recargo sale de las
   // suplementarias: si no, se descontaría y se pagaría el mismo minuto.
   if(recup.conRecargo>0.004){ tot.sup50=r2(tot.sup50-recup.sup50); tot.sup100=r2(tot.sup100-recup.sup100); }
   // Excedente total del periodo (el «tiempo adicional trabajado»), antes de
   // usarlo para recuperar: es el hecho que se muestra en la tarjeta.
   const minExcedente=r2(Object.values(dias).filter(c=>!setPag.has(c.dia))
-    .reduce((s,c)=>s+AC.excedenteJornada(c,p.horario||{},cfg),0));
+    .reduce((s,c)=>s+asistExcedente(c,p.horario||{},cfg),0));
   const minNoLab=r2(minNoLabBruto-recup.total);
   // Asistencia no valora en dinero (1-dic-2026): su producto son minutos.
   // Nómina hace la conversión con la tarifa vigente, en ctrlHoras().
   // Asistencia devuelve minutos y hechos. Nada monetario (1-dic-2026).
-  return {ms,r,dias,tot,punt,emp,almuerzosAuto,tramosPago,pagadosDia,minAtraso,atrasos,anticipadas,faltas,faltasImputadas,minNoLab,minNoLabBruto,recup,minExcedente,diasNoLab,feriadosPend,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
+  return {ms,r,dias,tot,punt,emp,almuerzosAuto,tramosPago,pagadosDia,minAtraso,atrasos,anticipadas,faltas,faltasImputadas,minNoLab,minNoLabBruto,recup,recupActiva,minExcedente,diasNoLab,feriadosPend,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
 }
 
 // ── Vista ─────────────────────────────────────────────────────
@@ -11265,7 +11276,7 @@ function asistRejilla(p,R,desde,hasta){
       noLab:defPorDia.get(dia)||0, falta:falSet.has(dia),
       recup:((R.recup&&R.recup.porDia)||{})[dia]||0,
       dioRecup:((R.recup&&R.recup.pares)||[]).filter(x=>x.fuente===dia).reduce((s,x)=>s+x.min,0),
-      excedente:c?AC.excedenteJornada(c,p.horario||{},cfg):0,
+      excedente:c?asistExcedente(c,p.horario||{},cfg):0,
       pagado, ferPend:ferSet.has(dia), sinSalida:ssPorDia.get(dia)||null,
       aparte:!!pagado||ferSet.has(dia),
       minAparte:pagado?(pagado.min||0):((R.feriadosPend.find(f=>f.dia===dia)||{}).min||0),
@@ -11293,10 +11304,24 @@ function rAsistPeriodo(){
   const almuerzos=asistAlmuerzosPendientes(asistPerData.marcas,asistPerMes,asistPerQ);
 
   // Un solo cálculo por persona: lo leen la barra, la tarjeta y el detalle.
-  const RS=pers.map(p=>{const R=asistResumen(p,asistPerData.marcas,desde,hasta);
-    return {p,R,emp:R.emp,rej:asistRejilla(p,R,desde,hasta),
-      apr:R.emp?horasDe(R.emp.id,perIdA):null,
-      pagado:R.emp?pagoDePeriodo(R.emp.id,asistPerMes,asistPerQ):null};});
+  const fallos=[];
+  const RS=pers.map(p=>{
+    try{
+      const R=asistResumen(p,asistPerData.marcas,desde,hasta);
+      return {p,R,emp:R.emp,rej:asistRejilla(p,R,desde,hasta),
+        apr:R.emp?horasDe(R.emp.id,perIdA):null,
+        pagado:R.emp?pagoDePeriodo(R.emp.id,asistPerMes,asistPerQ):null};
+    }catch(err){
+      // Que el problema de una persona no deje la quincena entera en blanco.
+      console.error('asistencia/'+(p.nombre||p.uid),err);
+      fallos.push((p.nombre||p.uid)+': '+(err&&err.message||err));
+      return null;
+    }
+  }).filter(Boolean);
+  const avisoFallos=fallos.length?`<div class="card" style="margin-bottom:12px;border-left:3px solid var(--red)">
+    <div style="font-weight:700;font-size:12.5px;color:var(--red);margin-bottom:4px">No se pudo calcular ${fallos.length===1?'a una persona':'a '+fallos.length+' personas'}</div>
+    <div style="font-size:11.5px;color:var(--text2);line-height:1.5">${fallos.map(esc).join('<br>')}<br>
+    Si el equipo quedó con una versión anterior, cierra y vuelve a abrir el POS. El resto de la quincena sí está calculado.</div></div>`:'';
 
   // ── Una sola barra arriba: ¿puedo cerrar esta quincena? ──────
   // Reemplaza al panel de KPI, al stepper y al semáforo: los pendientes
@@ -11376,7 +11401,7 @@ function rAsistPeriodo(){
         <b${R.minExcedente?' style="color:var(--blu)"':''}>${R.minExcedente?AC.fmtMin(R.minExcedente):'—'}</b>
         <i>${!R.minExcedente?'no se quedó de más'
           :R.recup.total>0.004?'repuso <b>'+R.recup.total+'′</b> de lo no laborado'+(R.recup.conRecargo>0.004?' (sin recargo)':'')+(sup>0.004?'<br>supl. '+AC.fmtMin(sup)+' al 50 %':'')
-          :(sup>0.004?'supl. '+AC.fmtMin(sup)+' al 50 %':'dentro de las 8 h')+(R.minNoLab?'<br>no cubre: el extra fue antes del atraso':'')}</i></div>
+          :(sup>0.004?'supl. '+AC.fmtMin(sup)+' al 50 %':'dentro de las 8 h')+(R.minNoLab&&R.recupActiva?'<br>no cubre: el extra fue antes del atraso':'')}</i></div>
       <div class="ap-c${R.minNoLab?'':' ap-off'}"><span>${porHora?'No laborado':'A descontar'}</span>
         <b${R.minNoLab?' style="color:var(--red)"':''}>${R.minNoLab?R.minNoLab+' min':'—'}</b>
         <i>${R.recup.total>0.004?'de '+R.minNoLabBruto+'′ no laborados, repuso '+R.recup.total+'′ el '+[...new Set(R.recup.pares.map(x=>x.fuente.slice(8)))].join(' y ')
@@ -11436,7 +11461,7 @@ function rAsistPeriodo(){
       :'Recuperación: el tiempo trabajado de más <b>después</b> de un atraso cubre lo no laborado de la misma quincena. Se usa primero el excedente que no llega a suplementario (no cuesta recargo) y solo después el suplementario; lo recuperado con suplementarias no se descuenta pero tampoco se paga con recargo. No se usa el excedente anterior al atraso ni el de feriados y días de descanso.'}
     Faltas de día completo: se descuentan al rol, a razón de las jornadas configuradas (hoy ${cfgV.faltaJornadas}). Una falta imputada a vacaciones a pedido del trabajador deja de contar como falta.</div></details>`;
 
-  return cab+barra+avisoComp+tarjetas+ley+rAsistAlmuerzos(almuerzos)+nota;
+  return cab+avisoFallos+barra+avisoComp+tarjetas+ley+rAsistAlmuerzos(almuerzos)+nota;
 }
 // ── Detalle de una persona: una línea de tiempo por día ──────
 function rAsistDetalle(x,desde,hasta){
