@@ -210,6 +210,83 @@ export function excedenteJornada(c, horario, cfg = CFG_DEF) {
   if (!c || c.extra) return 0;
   return Math.max(0, c.total - jornadaPactada(c.dia, horario, cfg));
 }
+// ── Regla de las 40 horas semanales (15-dic-2026) ─────────────
+// Acuerdo Ministerial MDT-2026-059, art. 9: los recargos por horas
+// suplementarias y extraordinarias del art. 55 del Código del Trabajo se pagan
+// SOLO cuando el trabajador supera las 40 horas en la semana. El reparto de la
+// jornada deja de medirse día por día.
+//
+// Requisito que la habilita: mutuo consentimiento constando en el contrato o
+// en una adenda (art. 10 del mismo acuerdo). Mafer confirmó el 15-dic-2026 que
+// el contrato es de miércoles a domingo, con lunes y martes de descanso
+// sustituido, y que tiene la conformidad firmada en físico.
+//
+// Lo que hace esta función: dentro de cada semana de lunes a domingo, el
+// tiempo que pasó de las 8 h del día deja de ser suplementario mientras la
+// semana no llegue a las 40 h; esos minutos vuelven a ser ordinarios. Los
+// minutos NO desaparecen: siguen trabajados y siguen contando en el total, de
+// modo que el personal por horas los cobra igual, solo que sin recargo, y en
+// el de sueldo fijo quedan cubiertos por el sueldo.
+//
+// Dos límites deliberados:
+//  · Los feriados y los días de descanso (c.extra) NO entran en esta regla.
+//    Trabajar un día que debía ser de descanso no es repartir la jornada: es
+//    perder el descanso, y el art. 55 num. 4 lo paga al 100 % sin importar
+//    cuántas horas tenga la semana. Se quedan como están.
+//  · Cuando la semana SÍ pasa de 40 h, se conserva como suplementario lo más
+//    valioso para el trabajador: primero se vuelve ordinario el recargo del
+//    50 % y solo después el del 100 %.
+export const SEMANA_MIN = 2400;
+// Lunes de la semana a la que pertenece el día.
+export function semanaDe(dia) {
+  const d = new Date(inicioDia(dia));
+  const atras = (d.getDay() + 6) % 7;
+  return diaDe(new Date(d.getFullYear(), d.getMonth(), d.getDate() - atras, 12).getTime());
+}
+export function regla40(dias, cfg = CFG_DEF) {
+  cfg = Object.assign({}, CFG_DEF, cfg || {});
+  const tope = cfg.semanaMin != null ? Math.max(0, +cfg.semanaMin) : SEMANA_MIN;
+  const semanas = {};
+  for (const c of Object.values(dias || {})) {
+    if (!c || c.extra) continue;
+    const k = semanaDe(c.dia);
+    (semanas[k] = semanas[k] || []).push(c);
+  }
+  const det = [];
+  for (const lunes of Object.keys(semanas).sort()) {
+    const cs = semanas[lunes].sort((a, b) => a.dia.localeCompare(b.dia));
+    const ord = cs.reduce((s, c) => s + (c.ord || 0), 0);
+    const s50 = cs.reduce((s, c) => s + (c.sup50 || 0), 0);
+    const s100 = cs.reduce((s, c) => s + (c.sup100 || 0), 0);
+    const sup = r2(s50 + s100);
+    const fila = {lunes, ordinarias: r2(ord), sup50: s50, sup100: s100,
+      semana: r2(ord + sup), tope, sinRecargo: 0, conRecargo: sup, dias: cs.map(c => c.dia)};
+    if (sup <= 0.004) { det.push(fila); continue; }
+    // Cuánto del excedente todavía cabe dentro de las 40 h de la semana.
+    let cupo = Math.max(0, Math.min(sup, tope - ord));
+    if (cupo <= 0.004) { det.push(fila); continue; }
+    fila.sinRecargo = r2(cupo);
+    fila.conRecargo = r2(sup - cupo);
+    // Se vuelve ordinario primero el 50 % y después el 100 %.
+    for (const clase of ['sup50', 'sup100']) {
+      for (const c of cs) {
+        if (cupo <= 0.004) break;
+        const hay = +c[clase] || 0;
+        if (hay <= 0) continue;
+        const pasa = Math.min(hay, cupo);
+        c[clase] = r2(hay - pasa);
+        c.ord = r2((c.ord || 0) + pasa);
+        c.sinRecargo = r2((c.sinRecargo || 0) + pasa);
+        cupo = r2(cupo - pasa);
+      }
+    }
+    det.push(fila);
+  }
+  const sinRecargo = r2(det.reduce((s, f) => s + f.sinRecargo, 0));
+  return {semanas: det, sinRecargo, conRecargo: r2(det.reduce((s, f) => s + f.conRecargo, 0)),
+    excedidas: det.filter(f => f.conRecargo > 0.004).length};
+}
+
 export function recuperacion(dias, horario, cfg = CFG_DEF, omitir = null) {
   cfg = Object.assign({}, CFG_DEF, cfg || {});
   const fuera = omitir instanceof Set ? omitir : new Set(omitir || []);

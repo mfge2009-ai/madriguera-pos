@@ -756,6 +756,29 @@ const GASTO_CATS=[
   ['Otros','variable']
 ];
 const catTipo=(cat)=>{const f=GASTO_CATS.find(g=>g[0]===cat);return f?f[1]:'variable';};
+// ── Respaldo del gasto (15-dic-2026) ─────────────────────────
+// Decisión de Mafer: el POS es el libro único del negocio, así que todo gasto
+// tiene que decir con qué se respalda. Antes «N° factura» era opcional y en seis
+// meses y medio quedó vacío en los 481 gastos: no era desidia, era que nadie lo
+// pedía. Ahora, si no hay número de comprobante, hay que decir POR QUÉ no lo
+// hay. Un gasto sin respaldo pasa a ser una decisión registrada, no un campo en
+// blanco, y de paso queda claro qué es deducible y qué no.
+const GASTO_RESPALDOS=[
+  ['factura','Factura',                      'Con número de comprobante'],
+  ['nota_venta','Nota de venta',             'Nota de venta o liquidación de compra'],
+  ['no_emite','El proveedor no emite',       'Mercado, feria, persona natural sin RUC'],
+  ['menor','Compra menor sin comprobante',   'Gasto pequeño sin sustento'],
+  ['pendiente','Pendiente de entregar',      'El proveedor lo entrega después']
+];
+const respaldoNombre=r=>{const f=GASTO_RESPALDOS.find(x=>x[0]===r);return f?f[1]:null;};
+// Texto del respaldo de un gasto, para pantallas, bitácora y exportación.
+// Los 481 gastos anteriores a este cambio no traen el campo.
+function respaldoTxt(g){
+  if(!g) return '';
+  if(g.factura) return 'Factura '+g.factura;
+  const n=respaldoNombre(g.respaldo);
+  return n || 'sin respaldo registrado';
+}
 const SIZES=['Pequeño','Mediano','Grande'];
 const MILKS=['Entera','Deslactosada','Vegetal','Sin leche'];
 const CAJEROS=['María Fernanda','Steven','Alex','Otro'];
@@ -2129,7 +2152,57 @@ const localISO=d=>{const x=d?new Date(d):new Date();x.setMinutes(x.getMinutes()-
 const today=()=>localISO().slice(0,10);
 // Escapa texto de usuario antes de interpolarlo en HTML (previene inyeccion)
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-const isVenta=s=>s&&s.date&&!s.esGasto&&!s.esCierre&&!s.esDevolucion&&!s.esCancelacion&&!s.esFactura&&!s.esApertura&&!s.esParcial_done&&!s.esAnulacion&&!s.anulada&&!s.esActaDevolucion&&!s.esCambioPrecio&&!s.esMovCaja;
+// ── Clase de cada documento de «ventas» (15-dic-2026) ────────
+// La colección guarda 16 tipos de documento. Antes, «venta» se definía por la
+// AUSENCIA de doce banderas, en una sola línea mantenida a mano: un tipo nuevo
+// que nadie agregara a esa línea se contaba como venta y su total entraba a los
+// ingresos. Fallaba hacia el lado caro.
+//
+// Ahora la clase se declara al guardar (campo `k`) y esta función es el único
+// lugar que la decide. Un documento nuevo que no se declare queda 'otro', NO
+// 'venta': falla hacia el lado barato.
+//
+// El orden importa: un documento puede llevar varias banderas (un anticipo de
+// nómina es además un gasto) y gana la más específica.
+//
+// Los 2.429 documentos anteriores a este cambio no traen `k`. Para ellos se
+// aplica el criterio anterior, literal, en isVentaLegacy: así ninguna cifra
+// histórica cambia por este arreglo.
+// Desde esta fecha, todo documento guardado DEBE traer `k`. No se usa para
+// descartar los que no lo traigan —un equipo con una versión vieja en caché
+// seguiría guardando ventas sin `k`, y descartarlas sería perder plata real—
+// sino para CONTARLOS y avisar en Inicio. Ver docsSinClase().
+const K_DESDE='2026-12-16';
+// Forma de venta, sin mirar si está anulada: `anulada` es un ESTADO, no una
+// clase. Una venta anulada sigue siendo una venta y debe poder reportarse como
+// tal; lo que no debe es contarse. Por eso la clase se decide con esto y el
+// conteo con isVenta, que sí descarta las anuladas.
+const esVentaPorForma=s=>s&&s.date&&!s.esGasto&&!s.esCierre&&!s.esDevolucion&&!s.esCancelacion&&!s.esFactura&&!s.esApertura&&!s.esParcial_done&&!s.esAnulacion&&!s.esActaDevolucion&&!s.esCambioPrecio&&!s.esMovCaja;
+const isVentaLegacy=s=>esVentaPorForma(s)&&!s.anulada;
+function claseDoc(d){
+  if(!d||!d.date) return 'otro';
+  if(d.k) return d.k;                       // declarada al guardarse
+  if(d.esCambioPrecio)   return 'precio';
+  if(d.esCancelacion)    return 'cancel';
+  if(d.esApertura)       return 'apertura';
+  if(d.esCierre)         return 'cierre';
+  if(d.esFactura)        return 'factura';
+  if(d.esActaDevolucion) return 'acta';
+  if(d.esDevolucion)     return 'devolucion';
+  if(d.esAnulacion)      return 'anulacion';
+  if(d.esMovCaja)        return 'movcaja';  // incluye el anticipo de cliente
+  if(d.esGasto)          return 'gasto';    // incluye anticipo y pago de nómina
+  if(d.esParcial_done)   return 'parcial_cerrado';
+  return esVentaPorForma(d) ? 'venta' : 'otro';
+}
+const isVenta=s=>claseDoc(s)==='venta'&&!(s&&s.anulada);
+// Documentos guardados a partir de K_DESDE que no declararon su clase. Son
+// una de dos cosas, y las dos hay que verlas: un equipo quedó con una versión
+// anterior en caché, o se agregó un tipo de documento sin clasificarlo. Si no
+// se avisa, el segundo caso se suma a los ingresos en silencio.
+function docsSinClase(){
+  return S.filter(d=>d&&d.date&&d.date>=K_DESDE&&!d.k);
+}
 
 // ── Ultimo dia con cierre de caja ────────────────────────────
 // Sirve para impedir que se registren gastos/anticipos con fecha anterior
@@ -2225,6 +2298,10 @@ function _backupVenta(r){
 // Devuelve true si el servidor (o la cola local, en el caso normal) la acepto.
 async function saveVenta(r,dbX){
   if(!r||!r.id)return false;
+  // Todo documento que entra a «ventas» lleva su clase declarada. Los sitios
+  // que crean ventas ya ponen k:'venta'; los demás la heredan de aquí, así no
+  // hay que tocar los 33 puntos de escritura uno por uno.
+  if(!r.k){ const _k=claseDoc(r); if(_k&&_k!=='otro') r.k=_k; }
   if(dbX && dbX!==db){
     try{ await conLimite(setDoc(doc(dbX,VENTAS_COL,String(r.id)),r)); return true; }
     catch(e){ console.error('saveVenta (admin):',e); avisoError(msgError(e,'guardar el registro autorizado')); registrarFallo('guardar el registro autorizado',e); return false; }
@@ -3269,7 +3346,7 @@ function attachPOS(){
     if(splitOrder.length===0) return;
     const splitTot=splitOrder.reduce((a,i)=>a+i.price*i.qty,0);
     // Register sale for split items only
-    const splitSale={id:`s${Date.now()}`,tableId:t.id,tableName:t.name,items:splitOrder,total:splitTot,paymentMethod:selPay,date:localISO(),closed:false,user:turnoUser,esParcial:true};
+    const splitSale={id:`s${Date.now()}`,tableId:t.id,tableName:t.name,items:splitOrder,total:splitTot,paymentMethod:selPay,date:localISO(),closed:false,user:turnoUser,userAuth:authUser(),esParcial:true,k:'venta'};
     procesarVentaConsigna(splitSale);
     procesarVentaAutorEC(splitSale);
     S.push(splitSale);
@@ -3429,7 +3506,18 @@ function nomRolHTML(p){
   if(bnM>0.005) ing.push(['Bono adicional', bnM]);
   if(p.extraAuto==null && (+p.bono||0)>0.005) ing.push(['Bono / extra', p.bono]);
   const dNL=(p.descNoLab!=null)?p.descNoLab:0, dFA=(p.descFaltas!=null)?p.descFaltas:0, otM=(p.otrosManual!=null)?p.otrosManual:0;
-  if(dNL>0.005) egr.push(['Tiempo no laborado'+(p.minNoLab?' ('+p.minNoLab+' min)':''), dNL]);
+  if(dNL>0.005) egr.push(['Jornada que faltó'+(p.minNoLab?' ('+minHm(p.minNoLab)+' · '+p.minNoLab+' min)':''), dNL]);
+  // El atraso se imprime como nota, no como renglón de dinero: la persona debe
+  // ver cuánto llegó tarde en total, aunque se le descuente menos porque
+  // repuso parte quedándose después.
+  const _atr=+p.minAtraso||0, _nol=+p.minNoLab||0, _ant=+p.anticipadas||0;
+  const _notaAtraso=_atr>0
+    ? 'Atrasos del per\u00edodo: '+minHm(_atr)+(_atr>=60?' ('+Math.round(_atr)+' min)':'')+' en total.'
+      +(!_ant&&_atr>_nol+0.05
+        ? ' De ese tiempo, '+minHm(_atr-_nol)+' se repusieron el mismo d\u00eda qued\u00e1ndose despu\u00e9s y no se descuentan'
+          +(_nol>0.05?'; se descuenta \u00fanicamente la jornada que qued\u00f3 sin cumplir.':', y no queda jornada sin cumplir.')
+        : '')
+    : '';
   // Recuperación de tiempo (13-dic-2026): se imprime como cláusula para que
   // quede acordada por escrito con la firma del trabajador. Sin ese acuerdo,
   // dejar de pagar el recargo de una hora ya trabajada no se sostiene.
@@ -3460,6 +3548,7 @@ function nomRolHTML(p){
     +(egr.length?'<table class="det"><tr><th>Descuentos</th><th class="n">Valor</th></tr>'+egr.map(x=>fila(x[0],x[1],'−')).join('')
       +'<tr class="st"><td>Total descuentos</td><td class="n">−'+f(tEgr)+'</td></tr></table>':'')
     +'<table class="det neto"><tr><td>NETO RECIBIDO</td><td class="n">'+f(p.neto)+'</td></tr></table>'
+    +(_notaAtraso?'<div class="nota"><b>Puntualidad:</b> '+esc(_notaAtraso)+'</div>':'')
     +(_clausulaRecup?'<div class="nota"><b>Recuperación de tiempo:</b> '+esc(_clausulaRecup)+'</div>':'')
     +(p.nota?'<div class="nota"><b>Observación:</b> '+esc(p.nota)+'</div>':'')
     +(p.ctrl?'<div class="nota">Horas y novedades aprobadas en el control de asistencia del período'
@@ -3925,7 +4014,7 @@ async function confirmarCobro(){
       if(!(await resReclamar(_ventaId,pagosParciales))) return null;
     }
     const metodo=modoParcial?pagosParciales.map(p=>(p.reservaId?'Reserva ('+p.metodo+')':p.anticipoId?'Abono ('+p.metodo+')':p.apartadoAbonoId?'Apartado ('+p.metodo+')':p.metodo)+' '+fmt(p.monto)).join(' / '):selPay;
-    const venta={id:_ventaId,tableId:t.id,tableName:t.name,items:t.order.map(i=>({...i})),subtotal,descuento:descMonto>0?descMonto:0,descuentoTipo:descMonto>0?descuentoTipo:null,descuentoMotivo:descMonto>0?(descuentoMotivo||null):null,descuentoAutor:descMonto>0?(descuentoAutor||null):null,descuentoAutorAuth:descMonto>0?(descuentoAutorAuth||null):null,total,paymentMethod:metodo,pagosParciales:modoParcial?[...pagosParciales]:null,date:localISO(),closed:false,user:turnoUser,userAuth:authUser()};
+    const venta={id:_ventaId,tableId:t.id,tableName:t.name,items:t.order.map(i=>({...i})),subtotal,descuento:descMonto>0?descMonto:0,descuentoTipo:descMonto>0?descuentoTipo:null,descuentoMotivo:descMonto>0?(descuentoMotivo||null):null,descuentoAutor:descMonto>0?(descuentoAutor||null):null,descuentoAutorAuth:descMonto>0?(descuentoAutorAuth||null):null,total,paymentMethod:metodo,pagosParciales:modoParcial?[...pagosParciales]:null,date:localISO(),closed:false,user:turnoUser,userAuth:authUser(),k:'venta'};
     // Id del registro de bitacora firmado por el administrador que autorizo el
     // descuento: las reglas de Firestore lo verifican al guardar la venta.
     if(venta.descuento>0) venta.descuentoAutId=descuentoAutId||null;
@@ -5456,7 +5545,7 @@ async function generarGastosFijos(mes){
   for(const g of pend){
     const dia=Math.min(g.dia||1,ultimoDiaMes(mes));
     const fechaG=`${mes}-${String(dia).padStart(2,'0')}T09:00:00`;
-    const rec={id:`g${Date.now()}${Math.floor(Math.random()*1000)}`,esGasto:true,desc:g.desc,cat:g.cat,tipoGasto:catTipo(g.cat),total:+g.monto||0,paymentMethod:g.metodo||'Transferencia',obs:g.obs||'',proveedor:g.proveedor||'',factura:'',recurrenteId:g.id,date:localISO(new Date(fechaG)),user:turnoUser,userAuth:authUser(),closed:false};
+    const rec={id:`g${Date.now()}${Math.floor(Math.random()*1000)}`,esGasto:true,desc:g.desc,cat:g.cat,tipoGasto:catTipo(g.cat),total:+g.monto||0,paymentMethod:g.metodo||'Transferencia',obs:g.obs||'',proveedor:g.proveedor||'',factura:'',respaldo:g.respaldo||'pendiente',recurrenteId:g.id,k:'gasto',date:localISO(new Date(fechaG)),user:turnoUser,userAuth:authUser(),closed:false};
     S.push(rec);await saveVenta(rec);n++;
   }
   return n;
@@ -5536,9 +5625,13 @@ function rCaja(){
         <div class="fg"><label>Categoría contable</label><select id="gcat">${GASTO_CATS.map(([ct,tp])=>`<option${editGasto?.cat===ct?' selected':''} value="${ct}">${ct} (${tp})</option>`).join('')}</select></div>
         <div class="fg"><label>Monto ($)</label><input id="gmonto" type="text" inputmode="decimal" class="monto" step="0.01" placeholder="0.00" value="${editGasto?.total||''}"></div>
         <div class="fg"><label>Método</label><select id="gpay">${PAY.map(m=>`<option${editGasto?.paymentMethod===m?' selected':''}>${m}</option>`).join('')}</select></div>
-        <div class="fg"><label>Proveedor</label><input id="gprov" placeholder="Opcional" value="${esc(editGasto?.proveedor||'')}"></div>
-        <div class="fg"><label>N° factura</label><input id="gfact" placeholder="Opcional" value="${esc(editGasto?.factura||'')}"></div>
+        <div class="fg"><label>Proveedor <span style="color:var(--red)">*</span></label><input id="gprov" placeholder="A quién se le pagó" value="${esc(editGasto?.proveedor||'')}"></div>
+        <div class="fg"><label>N° factura</label><input id="gfact" placeholder="Si hay comprobante" value="${esc(editGasto?.factura||'')}"></div>
+        <div class="fg"><label>Si no hay factura, ¿por qué?</label>
+          <select id="gresp"><option value="">Elige el motivo…</option>${GASTO_RESPALDOS.filter(r=>r[0]!=='factura').map(r=>`<option value="${r[0]}"${editGasto?.respaldo===r[0]?' selected':''}>${r[1]} · ${r[2]}</option>`).join('')}</select></div>
       </div>
+      <div style="font-size:10.5px;color:var(--text3);margin:-6px 0 10px;line-height:1.5">
+        Pon el número de factura, o elige el motivo por el que no hay. Uno de los dos es obligatorio: así se sabe qué es deducible, y un gasto sin respaldo queda como decisión registrada y no como olvido.</div>
       <div class="fg" style="margin-bottom:12px"><label>Observación</label><input id="gobs" placeholder="Opcional..." value="${esc(editGasto?.obs||'')}"></div>
       <div style="display:flex;gap:7px"><button class="btn btn-g btn-sm" id="bgcancel">Cancelar</button><button class="btn btn-acc" id="bgsave">Guardar</button></div>
     </div>`:'';
@@ -5610,7 +5703,7 @@ function rCaja(){
       ${gastosFiltrados.length===0?`<div style="text-align:center;padding:30px;color:var(--text3)">Sin gastos en este período</div>`:''}
       ${gastosFiltrados.map(g=>`<div class="mrow" style="margin-bottom:5px">
         <div style="min-width:0;flex:1"><div style="font-weight:600;font-size:12px">${esc(g.desc)} ${g.recurrenteId?'<span class="badge" style="background:var(--bg3);color:var(--text3);font-size:9px">fijo</span>':''}</div>
-          <div style="font-size:10px;color:var(--text3)">${new Date(g.date).toLocaleDateString('es-EC')} · ${g.cat} · ${g.paymentMethod}${g.proveedor?' · '+esc(g.proveedor):''}${g.factura?' · Fact '+esc(g.factura):''}${g.obs?' · '+esc(g.obs):''} · ${esc(g.user)}</div></div>
+          <div style="font-size:10px;color:var(--text3)">${new Date(g.date).toLocaleDateString('es-EC')} · ${g.cat} · ${g.paymentMethod}${g.proveedor?' · '+esc(g.proveedor):'<span style="color:var(--red)"> · sin proveedor</span>'} · ${g.factura||g.respaldo?esc(respaldoTxt(g)):'<span style="color:var(--red)">sin respaldo registrado</span>'}${g.obs?' · '+esc(g.obs):''} · ${esc(g.user)}</div></div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <span style="font-weight:700;color:var(--red);font-size:12px">${fmt(g.total)}</span>
           <button class="btn btn-g btn-sm" data-gedit="${g.id}">✎</button>
@@ -7159,7 +7252,7 @@ async function resCrearVentaReserva(r,prep){
   if(!(await resReclamar(id,[parte]))) return null;
   const venta={id,tableId:null,tableName:'Reserva · '+r.nombre,items:prep.lineas,subtotal:prep.total,descuento:0,total:prep.total,
     paymentMethod:'Reserva ('+r.metodo+') '+fmt(prep.total),pagosParciales:[parte],date:localISO(),closed:false,user:turnoUser,userAuth:authUser(),
-    esVentaReserva:true,reservaFuncion:(r.evento+' '+r.fecha+' '+(r.hora||'')).trim()};
+    esVentaReserva:true,k:'venta',reservaFuncion:(r.evento+' '+r.fecha+' '+(r.hora||'')).trim()};
   prep.lineas.forEach(i=>{ if(i.stockControl==='unidad'&&i.productId) ajustarStock(i.productId,-i.qty); });
   S.push(venta);
   await _appendSale(venta);
@@ -7626,12 +7719,19 @@ function attachCaja(){
     const obs=document.getElementById('gobs').value.trim();
     const proveedor=document.getElementById('gprov').value.trim();
     const factura=document.getElementById('gfact').value.trim();
+    // 15-dic-2026: el respaldo ya no es opcional. Con número de factura el
+    // motivo no se usa; sin número, el motivo es el respaldo.
+    const respaldo=factura?'factura':(document.getElementById('gresp')?.value||'');
     if(!desc||isNaN(monto)||monto<=0)return alert('Descripción y monto son requeridos');
+    if(!proveedor) return alert('Falta el proveedor: a quién se le pagó.\n\nEl POS es el libro del negocio, así que todo gasto tiene que decir a quién se pagó.');
+    // Sin motivo preseleccionado: un valor por defecto se aceptaría sin leerlo y
+    // el dato valdría tan poco como el campo vacío que había antes.
+    if(!factura && !respaldo) return alert('Falta el respaldo del gasto.\n\nSi tienes el número de factura, escríbelo. Si no hay comprobante, elige por qué: eso es lo que después distingue lo deducible de lo que no lo es.');
     let gRec=null;
     if(editGasto){
       const orig=S.find(s=>s.id===editGasto.id);
       if(!orig){ gastoForm=false;editGasto=null;render();return; }
-      const cambios={desc,cat,tipoGasto:catTipo(cat),total:monto,paymentMethod:payM,obs,proveedor,factura};
+      const cambios={desc,cat,tipoGasto:catTipo(cat),total:monto,paymentMethod:payM,obs,proveedor,factura,respaldo};
       // La caja corrige sola los gastos de HOY (no cerrados, no anticipos ni fijos).
       // Lo demas lo autoriza y lo guarda la administracion.
       if(!gastoEditableCaja(orig)){
@@ -7653,7 +7753,7 @@ function attachCaja(){
         gastoId:String(orig.id), montoAnterior:_antesG, montoNuevo:monto,
         metodoAnterior:_antesM, metodoNuevo:payM, categoria:cat});
     } else {
-      gRec={id:`g${Date.now()}`,esGasto:true,desc,cat,tipoGasto:catTipo(cat),total:monto,paymentMethod:payM,obs,proveedor,factura,date:localISO(),user:turnoUser,userAuth:authUser(),closed:false};
+      gRec={id:`g${Date.now()}`,esGasto:true,desc,cat,tipoGasto:catTipo(cat),total:monto,paymentMethod:payM,obs,proveedor,factura,respaldo,date:localISO(),user:turnoUser,userAuth:authUser(),closed:false,k:'gasto'};
       S.push(gRec);
       // ── CONTROL INTERNO (12-dic-2026) ─────────────────────────────
       // Un gasto en efectivo inventado baja el efectivo esperado por el mismo
@@ -7663,7 +7763,7 @@ function attachCaja(){
       // modificar ni borrar, y que se vea en Inicio el mismo dia.
       bitacora('gasto_creado',{
         accion:'Registro un gasto de '+fmt(monto)+' en '+payM+': "'+desc+'"'+
-               (payM==='Efectivo'?' (SALE DE LA CAJA)':'')+(factura?' \u00b7 respaldo '+factura:' \u00b7 SIN RESPALDO'),
+               (payM==='Efectivo'?' (SALE DE LA CAJA)':'')+' \u00b7 '+respaldoTxt(gRec)+' \u00b7 '+proveedor,
         gastoId:String(gRec.id), monto, metodo:payM, categoria:cat,
         proveedor:proveedor||'', respaldo:factura||'', conRespaldo:!!factura, descripcion:desc});
     }
@@ -7704,8 +7804,8 @@ function attachCaja(){
     const enRango=s=>{const d=(s.date||'').slice(0,10);return d>=gDesde&&d<=gHasta;};
     const rows=S.filter(s=>s.esGasto&&!s.anulada&&enRango(s)&&(gCatF==='Todas'||s.cat===gCatF)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
     const esc2=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const csv=[['Fecha','Descripcion','Categoria','Tipo','Monto','Metodo','Proveedor','Factura','Observacion','Usuario','Recurrente'].join(',')]
-      .concat(rows.map(g=>[g.date?g.date.slice(0,10):'',g.desc,g.cat,g.tipoGasto||catTipo(g.cat),(+g.total||0).toFixed(2),g.paymentMethod,g.proveedor||'',g.factura||'',g.obs||'',g.user||'',g.recurrenteId?'si':'no'].map(esc2).join(','))).join('\n');
+    const csv=[['Fecha','Descripcion','Categoria','Tipo','Monto','Metodo','Proveedor','Factura','Respaldo','Observacion','Usuario','Recurrente'].join(',')]
+      .concat(rows.map(g=>[g.date?g.date.slice(0,10):'',g.desc,g.cat,g.tipoGasto||catTipo(g.cat),(+g.total||0).toFixed(2),g.paymentMethod,g.proveedor||'',g.factura||'',respaldoTxt(g),g.obs||'',g.user||'',g.recurrenteId?'si':'no'].map(esc2).join(','))).join('\n');
     const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`gastos_${gDesde}_a_${gHasta}.csv`;a.click();URL.revokeObjectURL(a.href);
   });
@@ -10128,16 +10228,24 @@ function ctrlHoras(e,q){
   const porHora=esPorHoras(e);
   // La tarifa es un parámetro de Nómina, no del control: horas congeladas,
   // tarifa vigente. Al pagar, NOM.pagos congela el monto efectivo.
-  const tarifa=porHora?r2(+e.tarifaHora||0):r2((+e.sueldo||0)/240);
-  const th=tarifa/60;
+  // ── Valor de la hora (15-dic-2026) ─────────────────────────
+  // Criterio de la Corte Nacional: la hora de trabajo es el sueldo dividido
+  // para 240. El divisor siempre fue ese; el error estaba en redondear la
+  // tarifa a centavos ANTES de multiplicar por los minutos, lo que desvía el
+  // resultado de sueldo ÷ 240. Con sueldo de 500: 500/240 = 2,083333, pero
+  // redondeado a 2,08 una jornada completa daba 16,64 en vez de 16,67.
+  // Ahora se calcula con la tarifa exacta y se redondea solo el dinero final.
+  const tarifaExacta=porHora?(+e.tarifaHora||0):((+e.sueldo||0)/240);
+  const tarifa=r2(tarifaExacta);        // solo para mostrar en pantalla
+  const th=tarifaExacta/60;             // la que se usa para calcular
   // 14-dic-2026: Mafer puede fijar en Configuración un valor en dólares para
   // la hora suplementaria, igual para todos. Vacío o 0 = se calcula como antes
   // (tarifa × 1.5). Solo toca las suplementarias: las de madrugada al 100 % y
   // las de feriado o descanso conservan su cálculo, que tiene un piso mayor.
   const vHoraExtra=r2(+((ASIST.cfg&&ASIST.cfg.horaExtraFija)||0));
   const thSup=vHoraExtra>0?vHoraExtra/60:th*1.5;
-  const minLegalHora=r2(tarifa*1.5);
-  const bajoMinimo=vHoraExtra>0&&tarifa>0&&vHoraExtra<minLegalHora-0.005;
+  const minLegalHora=r2(tarifaExacta*1.5);
+  const bajoMinimo=vHoraExtra>0&&tarifaExacta>0&&vHoraExtra<minLegalHora-0.005;
   const m=h.min||null;
   const JORN=(AC&&AC.JORNADA_MIN)||480;
   const factor=(ASIST.cfg&&ASIST.cfg.faltaJornadas!=null)?+ASIST.cfg.faltaJornadas:1;
@@ -10163,6 +10271,36 @@ function ctrlHoras(e,q){
     valorHoraExtra:vHoraExtra>0?vHoraExtra:minLegalHora, horaExtraFijada:vHoraExtra>0,
     minLegalHora, bajoMinimo,
     fecha:h.fecha||'', resp:h.resp||''};
+}
+// ── Puntualidad en el rol (15-dic-2026) ─────────────────────
+// El rol decía solo «Tiempo no laborado (196.1 min)» y se entendía como si
+// ese fuera el atraso. No lo es: en la quincena de referencia el atraso era de
+// 259 min y el tiempo no laborado de 196,1. La diferencia son minutos que la
+// persona llegó tarde pero repuso el mismo día quedándose después, y por eso
+// no se descuentan.
+// Poner «total de atrasos» a la línea del descuento habría hecho que el rol
+// firmado declarara 196 minutos de atraso donde hubo 259. Se muestran los dos
+// números: el atraso completo, que es lo que debe verse, y la jornada que
+// faltó, que es lo que se descuenta.
+const minHm=m=>{const t=Math.round(+m||0),h=Math.floor(t/60),r=t%60;
+  return h?h+'h'+String(r).padStart(2,'0'):r+' min';};
+// Frase que explica la diferencia, solo cuando se puede afirmar con certeza:
+// si además hubo salidas anticipadas, la resta ya no es «lo que repuso».
+function atrasoTxt(c){
+  const atr=+c.minAtraso||0, nol=+c.minNoLab||0, ant=+c.anticipadas||0;
+  if(!atr && !nol) return '';
+  if(!atr) return 'No registra atrasos esta quincena.';
+  // Bajo una hora, minHm ya devuelve «45 min»: repetirlo entre paréntesis sobra.
+  const cifra=m=>atr>=60?minHm(m)+' ('+Math.round(m)+' min)':minHm(m);
+  const base='Llegó tarde <b>'+cifra(atr)+'</b> en la quincena.';
+  if(!ant && atr>nol+0.05){
+    const rep=' Repuso <b>'+minHm(atr-nol)+'</b> quedándose después el mismo día';
+    // Si no quedó jornada sin cumplir, no se descuenta nada: decir lo contrario
+    // sería falso en un documento que el trabajador firma.
+    return base+rep+(nol>0.05?'; lo que no repuso es lo que se descuenta.':', así que no se le descuenta nada por los atrasos.');
+  }
+  if(ant) return base+' Además salió antes en '+ant+' día(s).';
+  return base;
 }
 // Bloque de puntualidad del rol: aparece SIEMPRE que haya control aprobado,
 // aunque el descuento salga en cero, para que quede a la vista que hubo atrasos.
@@ -10413,7 +10551,8 @@ function rNomina(){
             ${diasPagPeriodo(e,nomQ).map(x=>`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Día trabajado ${x.dia.slice(8)}-${x.dia.slice(5,7)} pagado aparte <span style="color:var(--text3);font-size:10px">(${esc(x.nota||'feriado')} · ya entra en el décimo)</span></span><span>${fmt(x.monto)}</span></div>`).join('')}
             <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);font-weight:700"><span>Bruto del periodo</span><span>${fmt(bruto)}</span></div>
             ${bonoDef>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Suplementarias y extraordinarias <span style="color:var(--text3);font-size:10px">(aprobadas en Asistencia)</span></span><span style="color:var(--grn)">+${fmt(bonoDef)}</span></div>`:''}
-            ${ctrl.descuento>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Tiempo no laborado <span style="color:var(--text3);font-size:10px">(${ctrl.minNoLab} min, aprobados en Asistencia)</span></span><span style="color:var(--red)">−${fmt(ctrl.descuento)}</span></div>`:''}
+            ${ctrl.descuento>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Jornada que faltó <span style="color:var(--text3);font-size:10px">(${minHm(ctrl.minNoLab)} · ${ctrl.minNoLab} min)</span></span><span style="color:var(--red)">−${fmt(ctrl.descuento)}</span></div>`:''}
+            ${(ctrl.aprobado&&((+ctrl.minAtraso||0)>0||(+ctrl.minNoLab||0)>0))?`<div style="font-size:10.5px;color:var(--text2);background:var(--abg);border:1px solid var(--abrd);border-radius:var(--rs);padding:5px 8px;margin:3px 0 5px;line-height:1.5">${atrasoTxt(ctrl)}</div>`:''}
             ${ctrl.descuentoFaltas>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− ${ctrl.nFaltas} ${ctrl.nFaltas===1?'falta injustificada':'faltas injustificadas'} <span style="color:var(--text3);font-size:10px">(${ctrl.faltaFactor} ${ctrl.faltaFactor===1?'jornada':'jornadas'} cada una · ${ctrl.faltas.length===1?'el día':'los días'} ${ctrl.faltas.map(d=>String(d).slice(8)).join(', ')})</span></span><span style="color:var(--red)">−${fmt(ctrl.descuentoFaltas)}</span></div>`:''}
             <div id="p-l-bonoman" style="display:none;justify-content:space-between;padding:2px 0"><span>+ Bono adicional</span><span style="color:var(--grn)" id="p-v-bonoman"></span></div>
             <div id="p-l-otrosman" style="display:none;justify-content:space-between;padding:2px 0"><span>− Otro descuento</span><span style="color:var(--red)" id="p-v-otrosman"></span></div>
@@ -10831,6 +10970,7 @@ function attachNomina(){
       extraAuto:_ctrlP.extra, descNoLab:_ctrlP.descuento, descFaltas:_ctrlP.descuentoFaltas,
       nFaltas:_ctrlP.nFaltas, minNoLab:_ctrlP.minNoLab, minAtraso:_ctrlP.minAtraso,
       minNoLabBruto:_ctrlP.minNoLabBruto, minExcedente:_ctrlP.minExcedente, recup:_ctrlP.recup||null,
+      anticipadas:_ctrlP.anticipadas||0,
       valorHoraExtra:_ctrlP.valorHoraExtra, horaExtraFijada:_ctrlP.horaExtraFijada,
       bonoManual:bonoMan, otrosManual:otrosMan,
       diasPag:diasPagPeriodo(emp,nomQ).map(x=>({id:x.id,dia:x.dia,monto:x.monto,nota:x.nota||''})),montoDiasPag:montoDiasPag(emp,nomQ),
@@ -10932,7 +11072,7 @@ async function asistIniciar(){
   ASIST.subs=true;
   // 14-dic: esta fecha DEBE subir cada vez que cambia asist-core.js. Si no,
   // el navegador sirve el núcleo viejo desde su caché junto al index nuevo.
-  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-14b'); }
+  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-15'); }
   catch(e){ ASIST.err='No se pudo cargar asistencia/asist-core.js (¿se subió la carpeta asistencia?)'; console.error(e); return; }
   onSnapshot(collection(db,'lm_asist_personal'),s=>{ASIST.per={};s.docs.forEach(d=>ASIST.per[d.id]=d.data());asistRepintar();},e=>{ASIST.err=msgError(e,'leer el personal de asistencia');asistRepintar();});
   onSnapshot(doc(db,'lm_asist_cfg','local'),s=>{ASIST.cfg=s.exists()?s.data():null;asistRepintar();asistRenovarWifi();},()=>{});
@@ -11066,7 +11206,17 @@ function asistResumen(p,marcas,desde,hasta){
   const minPag=AC.clasificar(tramosPag,p.horario||{},Object.assign({},cfg,{tolSup:0,descansoExtra:false,feriados:[]}));
   const pagadosDia=diasPagados.map(x=>Object.assign({},x,{min:(minPag[x.dia]||{}).total||0})).sort((a,b)=>a.dia.localeCompare(b.dia));
   const feriadosPend=Object.keys(minPag).filter(d=>!diasPagados.some(x=>x.dia===d)).sort().map(d=>({dia:d,min:minPag[d].total||0}));
-  const dias=AC.clasificar(tramosPago.filter(t=>!setPag.has(AC.diaDe(t.ini))),p.horario||{},cfg), tot=AC.sumar(dias);
+  const dias=AC.clasificar(tramosPago.filter(t=>!setPag.has(AC.diaDe(t.ini))),p.horario||{},cfg);
+  // ── REGLA DE LAS 40 HORAS SEMANALES (15-dic-2026) ───────────
+  // Acuerdo Ministerial MDT-2026-059 art. 9: el recargo del art. 55 se paga
+  // solo pasadas las 40 h de la semana, no por día. Mafer confirmó el
+  // 15-dic-2026 que el contrato es de miércoles a domingo con lunes y martes
+  // de descanso sustituido y que tiene la conformidad firmada en físico.
+  // Se aplica ANTES de sumar: reclasifica minutos dentro de cada semana.
+  const regla40Activa=cfg.recargoSemanal!==false&&!!AC.regla40;
+  const sem40=regla40Activa ? AC.regla40(dias,cfg)
+    : {semanas:[],sinRecargo:0,conRecargo:0,excedidas:0};
+  const tot=AC.sumar(dias);
   const hastaPunt=hasta<today()?hasta:today();
   // Puntualidad para TODO el personal: el atraso y la salida anticipada quedan
   // registrados como evidencia, aunque en el personal por horas no generen
@@ -11110,7 +11260,7 @@ function asistResumen(p,marcas,desde,hasta){
   // Asistencia no valora en dinero (1-dic-2026): su producto son minutos.
   // Nómina hace la conversión con la tarifa vigente, en ctrlHoras().
   // Asistencia devuelve minutos y hechos. Nada monetario (1-dic-2026).
-  return {ms,r,dias,tot,punt,emp,almuerzosAuto,tramosPago,pagadosDia,minAtraso,atrasos,anticipadas,faltas,faltasImputadas,minNoLab,minNoLabBruto,recup,recupActiva,minExcedente,diasNoLab,feriadosPend,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
+  return {ms,r,dias,tot,punt,emp,almuerzosAuto,tramosPago,pagadosDia,minAtraso,atrasos,anticipadas,faltas,faltasImputadas,minNoLab,minNoLabBruto,recup,recupActiva,minExcedente,diasNoLab,feriadosPend,sem40,regla40Activa,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
 }
 
 // ── Vista ─────────────────────────────────────────────────────
@@ -11223,6 +11373,22 @@ function asistAlmuerzosPendientes(marcas,mes,q){
 // descanso de 40 min ya dejó 10 min de jornada sin cumplir que nadie midió. Si
 // el margen es 90 porque entró una hora antes, ni un descanso largo le quita
 // sus 8 h. Por eso los días a revisar en cámara son los de MENOR margen.
+// ── Qué pasó con el tiempo extra (15-dic-2026) ───────────────
+// Con la regla de las 40 h semanales activa, el excedente del día deja de ser
+// suplementario y la tarjeta debe decir POR QUÉ: «dentro de las 8 h» sería
+// falso, porque el día sí pasó de 8 h; lo que no pasó fue la semana.
+function asistTxtExtra(R,sup){
+  if(!R.minExcedente) return 'no se quedó de más';
+  const l=[];
+  const libre=R.sem40?+R.sem40.sinRecargo||0:0;
+  if(libre>0.004) l.push('<b>'+AC.fmtMin(libre)+'</b> sin recargo: la semana no pasó de 40 h');
+  if(R.recup.total>0.004) l.push('repuso <b>'+R.recup.total+'′</b> de lo no laborado'
+    +(R.recup.conRecargo>0.004?' (sin recargo)':''));
+  if(sup>0.004) l.push('supl. <b>'+AC.fmtMin(sup)+'</b> con recargo');
+  if(!l.length) l.push(R.minNoLab&&R.recupActiva
+    ?'no cubre: el extra fue antes del atraso':'dentro de las 8 h');
+  return l.join('<br>');
+}
 const ASIST_MARGEN_REVISAR=45;
 function asistDescansos(RS,cfg){
   const filas=[];
@@ -11538,9 +11704,7 @@ function rAsistPeriodo(){
         <i>${R.atrasos.length?dd(R.atrasos):'llegó a su hora'}</i></div>
       <div class="ap-c${R.minExcedente?'':' ap-off'}"><span>Tiempo extra</span>
         <b${R.minExcedente?' style="color:var(--blu)"':''}>${R.minExcedente?AC.fmtMin(R.minExcedente):'—'}</b>
-        <i>${!R.minExcedente?'no se quedó de más'
-          :R.recup.total>0.004?'repuso <b>'+R.recup.total+'′</b> de lo no laborado'+(R.recup.conRecargo>0.004?' (sin recargo)':'')+(sup>0.004?'<br>supl. '+AC.fmtMin(sup)+' al 50 %':'')
-          :(sup>0.004?'supl. '+AC.fmtMin(sup)+' al 50 %':'dentro de las 8 h')+(R.minNoLab&&R.recupActiva?'<br>no cubre: el extra fue antes del atraso':'')}</i></div>
+        <i>${asistTxtExtra(R,sup)}</i></div>
       <div class="ap-c${R.minNoLab?'':' ap-off'}"><span>${porHora?'No laborado':'A descontar'}</span>
         <b${R.minNoLab?' style="color:var(--red)"':''}>${R.minNoLab?R.minNoLab+' min':'—'}</b>
         <i>${R.recup.total>0.004?'de '+R.minNoLabBruto+'′ no laborados, repuso '+R.recup.total+'′ el '+[...new Set(R.recup.pares.map(x=>x.fuente.slice(8)))].join(' y ')
@@ -11678,11 +11842,31 @@ function rAsistDetalle(x,desde,hasta){
     ${chip('Atrasos',R.minAtraso+' min','var(--amb)',R.atrasos.length?R.atrasos.map(a=>a.dia.slice(8)+': '+a.min+' min').join(' · '):'')}
     ${R.minExcedente>0.004?chip('Tiempo extra',AC.fmtMin(R.minExcedente),'var(--blu)',x.rej.filter(d=>d.excedente>0.004).map(d=>d.dia.slice(8)+': '+Math.round(d.excedente)+' min').join(' · ')):''}
     ${R.recup.total>0.004?chip('Repuesto',R.recup.total+' min','var(--grn)',R.recup.pares.map(y=>y.min+' min del '+y.fuente.slice(8)+' por el '+y.deuda.slice(8)).join(' · ')):''}
+    ${(R.sem40&&R.sem40.sinRecargo>0.004)?chip('Sin recargo',AC.fmtMin(R.sem40.sinRecargo),'var(--grn)','la semana no pasó de 40 h'):''}
     ${chip(R.recup.total>0.004?'A descontar':'No laborado',R.minNoLab+' min','var(--red)',R.diasNoLab.length?R.diasNoLab.map(d=>d.dia.slice(8)+': '+d.min+' min'+(((R.recup.porDia||{})[d.dia])?' (repuso '+R.recup.porDia[d.dia]+')':'')).join(' · '):'')}
     ${R.anticipadas.length?chip('Salió antes',R.anticipadas.length+' día(s)','var(--amb)',R.anticipadas.map(a=>a.dia.slice(8)+': '+a.min+' min').join(' · ')):''}
     ${R.faltasImputadas.length?chip('A vacaciones',R.faltasImputadas.length,'var(--blu)',R.faltasImputadas.map(f=>f.dia.slice(8)).join(' · ')):''}
     ${R.faltas.length?chip('Faltas',R.faltas.length,'var(--red)',R.faltas.map(f=>f.dia.slice(8)).join(' · ')):''}
   </div>`;
+  // ── Semanas de 40 h (15-dic-2026) ─────────────────────────────
+  // Lo que decide el recargo es el total de la SEMANA, así que tiene que poder
+  // verificarse semana por semana y no solo en el total de la quincena.
+  const sems=(R.sem40&&R.sem40.semanas||[]).filter(f=>f.sup50+f.sup100>0.004||f.semana>0);
+  const tablaSem=!R.regla40Activa||!sems.length?'':`
+    <details class="as-det" style="margin-top:8px">
+      <summary style="font-size:11px;color:var(--text3)">Semanas de 40 horas
+        ${R.sem40.excedidas?'· <b style="color:var(--amb)">'+R.sem40.excedidas+' pasó de 40 h</b>':'· ninguna pasó de 40 h'}</summary>
+      <table class="tbl" style="margin-top:6px;font-size:11px"><tr>
+        <th style="text-align:left">Semana (lun a dom)</th><th style="text-align:right">Trabajado</th>
+        <th style="text-align:right">Sin recargo</th><th style="text-align:right">Con recargo</th></tr>
+      ${sems.map(f=>`<tr>
+        <td>${f.lunes.slice(8)}/${f.lunes.slice(5,7)} · ${f.dias.length} día${f.dias.length===1?'':'s'}</td>
+        <td style="text-align:right">${AC.fmtMin(f.semana)}${f.semana>f.tope+0.004?' <b style="color:var(--amb)">!</b>':''}</td>
+        <td style="text-align:right;color:${f.sinRecargo>0.004?'var(--grn)':'var(--text3)'}">${f.sinRecargo>0.004?AC.fmtMin(f.sinRecargo):'—'}</td>
+        <td style="text-align:right;font-weight:700;color:${f.conRecargo>0.004?'var(--amb)':'var(--text3)'}">${f.conRecargo>0.004?AC.fmtMin(f.conRecargo):'—'}</td></tr>`).join('')}
+      </table>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">El recargo del art. 55 solo corre pasadas las 40 h de la semana (MDT-2026-059, art. 9). Los feriados y días de descanso trabajados van aparte, siempre al 100 %.</div>
+    </details>`;
 
   // Estado del control. Asistencia certifica TIEMPO; el pago se calcula en Nómina.
   let pago='';
@@ -11708,7 +11892,7 @@ function rAsistDetalle(x,desde,hasta){
     </div>
     <div class="as-ejes"><div></div><div class="as-e">${ejes}</div><div></div></div>
     ${filas||'<div style="font-size:11.5px;color:var(--text3)">Sin marcas en el periodo.</div>'}
-    ${resumenPunt}${pago}
+    ${resumenPunt}${tablaSem}${pago}
   </div>`;
 }
 const DIAS_SEM=[['1','Lunes'],['2','Martes'],['3','Miércoles'],['4','Jueves'],['5','Viernes'],['6','Sábado'],['0','Domingo']];
@@ -11769,11 +11953,17 @@ function rAsistConfig(){
       <div class="fg"><label>Aviso si no regresa del permiso tras (min)</label><input id="ag-tolr" type="number" min="0" max="120" value="${c.tolRetorno}"></div>
       <div class="fg"><label>Aviso de pausa larga (min)</label><input id="ag-pmax" type="number" min="10" max="240" value="${c.pausaMax}"></div>
       <div class="fg"><label>Tolerancia de horas suplementarias (min por día)</label><input id="ag-tolsup" type="number" min="0" max="60" value="${c.tolSup}"><div style="font-size:10px;color:var(--text3);margin-top:2px">Si el día pasa de 8 h por hasta estos minutos, no es suplementario y no se paga. 0 = sin tolerancia.</div></div>
+      <div class="fg" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+        <input id="ag-sem40" type="checkbox" ${c.recargoSemanal!==false?'checked':''} style="margin-top:2px">
+        <span>Contar el recargo por semana, no por día</span></label>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.5">
+        Acuerdo Ministerial <b>MDT-2026-059, art. 9</b>: el recargo del art. 55 se paga solo pasadas las <b>40 horas de la semana</b> (lunes a domingo). Con esto activado, el tiempo que pasa de las 8 h de un día no lleva recargo mientras la semana no llegue a 40 h; los minutos se siguen contando como trabajados.<br>
+        <b>Requiere</b> el consentimiento por escrito en el contrato o una adenda (art. 10). Los feriados y los días de descanso trabajados conservan su 100 % aunque la semana no llegue a 40 h.</div></div>
       <div class="fg"><label>Valor de la hora suplementaria ($)</label>
         <input id="ag-horaextra" type="text" inputmode="decimal" class="monto" value="${c.horaExtraFija?(+c.horaExtraFija).toFixed(2):''}" placeholder="vacío = calculado">
         <div style="font-size:10px;color:var(--text3);margin-top:2px">${(()=>{
           const act=(NOM.empleados||[]).filter(e=>e.activo!==false);
-          const minimos=act.map(e=>{const t=esPorHoras(e)?r2(+e.tarifaHora||0):r2((+e.sueldo||0)/240);
+          const minimos=act.map(e=>{const t=esPorHoras(e)?(+e.tarifaHora||0):((+e.sueldo||0)/240);
             return {nombre:e.nombre,min:r2(t*1.5),t};}).filter(x=>x.t>0);
           const v=+c.horaExtraFija||0;
           const bajos=v>0?minimos.filter(x=>v<x.min-0.005):[];
@@ -12169,6 +12359,7 @@ function attachAsist(){
       tolSup:Math.min(60,Math.max(0,Math.round(+q('#ag-tolsup').value||0))),
       horaExtraFija:Math.max(0,Math.round((parseFloat(q('#ag-horaextra')?.value)||0)*100)/100),
       compensarAlcance:(q('#ag-compensar')?.value==='off')?'off':'quincena',
+      recargoSemanal:!!q('#ag-sem40')?.checked,
       faltaJornadas:Math.min(2,Math.max(0,Math.round((+q('#ag-faltaj')?.value||1)*2)/2)),montoDiaPagado:Math.max(0,Math.round((+q('#ag-montodia').value||0)*100)/100),
       por:auth.currentUser.uid,actualizado:serverTimestamp()},AC.cajaGeocerca(lat,radio));
     const antes=ASIST.cfg||{};
@@ -14355,6 +14546,10 @@ function iniAlertas(){
       'Ver',()=>irA('caja',()=>{cajaTab='reservas';}),'caja');
     if(venc.length) add('media',venc.length+' abono(s) de reserva registrados en el POS con saldo','De funciones pasadas: '+fmt(venc.reduce((s,a)=>s+aclSaldo(a),0))+'. Aplícalos en un consumo o anúlalos.','Revisar',()=>irA('caja',()=>{cajaTab='reservas';}),'caja');
     // ── Apartados: el sistema avisa, nadie tiene que acordarse ──
+    const _sinK=docsSinClase();
+    if(_sinK.length) add('alta',_sinK.length+' registro(s) guardados sin clase de documento',
+      'Desde el '+K_DESDE+' todo registro debe declarar qué es. Estos no lo hacen: o un equipo quedó con una versión anterior del POS, o se agregó un tipo de documento sin clasificar. Mientras tanto se cuentan con el criterio anterior, que puede sumarlos a los ingresos por error. El más reciente: '+String(_sinK.map(d=>d.date).sort().slice(-1)[0]||'').slice(0,16).replace('T',' ')+'.',
+      'Ver bitácora',()=>irA('bitacora'),'bitacora');
     const apV=apVencidos(), apPV=apPorVencer(3), apL=apListos();
     if(apV.length) add('alta',apV.length+' apartado(s) VENCIDO(S)',
       fmt(apV.reduce((a,v)=>a+apAbonado(v.id),0))+' ya abonados y '+fmt(apV.reduce((a,v)=>a+apSaldo(v),0))+' sin cobrar. Llama al cliente; si no viene, pásalo a saldo a favor.',
